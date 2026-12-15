@@ -15,10 +15,13 @@ ehthumbs.db
 Thumbs.db
 
 # Build artifacts
-build/
-dist/
-out/
-.output/
+/build/
+/dist/
+/out/
+/.output/
+/electron/build/
+/web_engine/build/
+/chromium/build/
 node_modules/
 
 # Logs
