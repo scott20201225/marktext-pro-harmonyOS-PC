@@ -1,0 +1,346 @@
+appId: com.scott20201225.marktextpro
+productName: MarkTextPro
+afterPack: build/afterPack.cjs
+directories:
+  buildResources: build
+  output: ../../dist
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!scripts/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  # ================================
+  # Do not bundle these files
+  # ================================
+  - '!node_modules/dragula/resources'
+  - '!node_modules/**/*.js.map'
+  - '!node_modules/**/*.cjs.map'
+  - '!node_modules/**/*.mjs.map'
+  - '!node_modules/**/*.ts.map'
+  - '!node_modules/@vscode/ripgrep/{jsconfig.json,*.md,LICENSE}'
+  - '!node_modules/@vscode/ripgrep/lib/download.js'
+  - '!node_modules/@vscode/ripgrep/lib/postinstall.js'
+  - '!node_modules/ced/vendor'
+  # Large source files
+  - '!node_modules/mermaid/dist/mermaid.js'
+  - '!node_modules/mermaid/dist/mermaid.min.js'
+  - '!node_modules/mermaid/dist/mermaid.esm.min.mjs'
+  - '!node_modules/katex/dist/katex.min.js'
+  - '!node_modules/katex/dist/katex.mjs'
+  # Don't bundle Linux build files
+  - '!node_modules/ced/build/Release/compact_enc_det.a'
+  - '!node_modules/**/{*.vcxproj,*.vcxproj.filters}'
+  - '!node_modules/**/build/Release/{*.lib,*.exp,*.ilk,*.pdb,*.iobj,*.ipdb}'
+  - '!node_modules/**/build/Release/obj'
+  # Duplicate embedded Git (packaged via extraResources)
+  - '!node_modules/dugite/git/**'
+  # Do not bundle development related files
+  - '!eslint.config.js'
+  - '!jsconfig.json'
+  - '!docs/*'
+extraResources:
+  - from: build/icons
+    to: icons # ends up at resources/icons/
+    filter:
+      - '*.ico'
+  - from: static
+    to: static
+    filter:
+      - '**/*'
+      - '!bin/**'
+      - '!locales/**/!(*.min).json'
+  - from: src/githubDesktop/out
+    to: githubDesktop/out
+    filter:
+      - '**/*'
+  - from: src/githubDesktop/upstream/vendor/desktop-trampoline/build/Release
+    to: githubDesktop/out/desktop-trampoline
+    filter:
+      - 'desktop-askpass-trampoline*'
+      - 'desktop-credential-helper-trampoline*'
+      - 'git-credential-desktop*'
+      - 'ssh-wrapper*'
+  - from: build/embedded-git
+    to: embedded-git
+    filter:
+      - '**/*'
+  # Draw.io 与 GeoGebra Web 编辑器资源随 MarkTextPro 源码维护，和 GitHub Desktop
+  # 位于同一 src 层级；发布构建不依赖外部仓库或同级目录。
+  - from: src/drawioWebApp/drawio
+    to: drawio
+    filter:
+      - '**/*'
+      - '!js/diagramly/**'
+      - '!js/grapheditor/**'
+      - '!**/*.map'
+  - from: src/geoGebraWebApp/webapp
+    to: geogebra
+    filter:
+      - '**/*'
+      - '!tablet3d/**'
+      - '!web/**'
+      - '!webSimple/**'
+      - '!dev/**'
+      - '!partners/**'
+      - '!**/*Test*.html'
+      - '!**/*test*.html'
+      - '!assess.html'
+      - '!bugBisector.html'
+      - '!buttons.html'
+      - '!coords.json'
+      - '!evaluator.html'
+      - '!notes-bycs*.html'
+      - '!notes-murokdev.html'
+      - '!showcase.html'
+      - '!web3d/js/properties_keys_!(en*|zh*|de*|es*|fr*|ja*|ko*|nl*|pt*|tr*).js'
+  - from: src/mindMapWebApp/mind-map
+    to: mindmap
+    filter:
+      - 'index.html'
+      - 'dist/**'
+      - '!dist/**/*.map'
+  - from: src/pdfWebApp/pdfjs
+    to: pdfjs
+    filter:
+      - '**/*'
+      - '!**/*.map'
+npmRebuild: false
+electronLanguages: # Keep Chromium/AppKit locales for the UI languages MarkText supports
+  # Values must cover both spellings: "xx-YY" .pak files on Windows/Linux and
+  # "xx_YY" .lproj bundles on macOS. Keeping them lets OS-provided strings
+  # (e.g. the macOS Window management items) localize on non-English systems;
+  # the in-built locales are still the source for the app's own UI.
+  - en-US
+  - en
+  - de
+  - es
+  - fr
+  - ja
+  - ko
+  - nl
+  - pt-BR
+  - pt-PT
+  - pt_BR
+  - pt_PT
+  - tr
+  - zh-CN
+  - zh-TW
+  - zh_CN
+  - zh_TW
+
+asarUnpack:
+  - resources/**
+protocols:
+  - name: MarkTextPro GitHub Auth
+    schemes:
+      - marktextpro-github-auth
+fileAssociations:
+  - ext: md
+    name: Markdown
+    description: Markdown document
+    mimeType: text/markdown
+    role: Editor
+    icon: icons/md.ico
+  - ext: markdown
+    name: Markdown
+    description: Markdown document
+    mimeType: text/markdown
+    role: Editor
+    icon: icons/md.ico
+  - ext: mmd
+    name: Markdown
+    description: Markdown document
+    mimeType: text/markdown
+    role: Editor
+    icon: icons/md.ico
+  - ext: mdown
+    name: Markdown
+    description: Markdown document
+    mimeType: text/markdown
+    role: Editor
+    icon: icons/md.ico
+  - ext: mdtxt
+    name: Markdown
+    description: Markdown document
+    mimeType: text/markdown
+    role: Editor
+    icon: icons/md.ico
+  - ext: mdtext
+    name: Markdown
+    description: Markdown document
+    mimeType: text/markdown
+    role: Editor
+    icon: icons/md.ico
+  - ext: mdx
+    name: Markdown
+    description: MDX document
+    mimeType: text/markdown
+    role: Editor
+    icon: icons/md.ico
+  - ext: drawio
+    name: Drawio
+    description: Draw.io Diagram
+    mimeType: application/vnd.jgraph.mxfile
+    role: Editor
+    icon: icons/md.ico
+  - ext: ggb
+    name: GeoGebra
+    description: GeoGebra Worksheet
+    mimeType: application/vnd.geogebra.file
+    role: Editor
+    icon: icons/md.ico
+  - ext: smm
+    name: Simple Mind Map
+    description: Simple Mind Map Document
+    mimeType: application/json
+    role: Editor
+    icon: icons/md.ico
+  - ext: kdbx
+    name: KeePass KDBX Password Vault
+    description: KeePass compatible encrypted password vault
+    mimeType: application/x-keepass2
+    role: Editor
+    icon: icons/md.ico
+  - ext: txt
+    name: Text Document
+    description: Plain text document
+    mimeType: text/plain
+    role: Editor
+    icon: icons/md.ico
+  - ext: text
+    name: Text Document
+    description: Plain text document
+    mimeType: text/plain
+    role: Editor
+    icon: icons/md.ico
+  - ext: pdf
+    name: PDF Document
+    description: Portable Document Format
+    mimeType: application/pdf
+    role: Editor
+    icon: icons/md.ico
+win:
+  executableName: marktextpro
+  artifactName: 'marktextpro-win-${arch}-${version}.${ext}'
+  target:
+    - target: 'nsis'
+    - target: 'zip'
+  icon: static/icon.ico
+nsis:
+  artifactName: 'marktextpro-win-${arch}-${version}-setup.${ext}'
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  include: windows/installer.nsh
+mac:
+  extraResources:
+    - from: static/bin
+      to: static/bin
+      filter:
+        - '**/*'
+  artifactName: 'marktextpro-mac-${arch}-${version}.${ext}'
+  entitlements: build/mac/entitlements.mac.plist
+  entitlementsInherit: build/mac/entitlements.mac.plist
+  extendInfo:
+    NSCameraUsageDescription: "Application requests access to the device's camera."
+    NSScreenCaptureUsageDescription: "MarkTextPro 需要屏幕录制权限以捕获屏幕画面和支持智能截图与贴图功能。"
+    NSMicrophoneUsageDescription: "MarkTextPro 需要访问麦克风以支持语音与音频录制功能。"
+    NSAudioCaptureUsageDescription: "MarkTextPro 需要访问音频捕获以支持录屏与音频录制功能。"
+    NSDocumentsFolderUsageDescription: "Application requests access to the user's Documents folder."
+    NSDownloadsFolderUsageDescription: "Application requests access to the user's Downloads folder."
+    NSDesktopFolderUsageDescription: "Application requests access to the user's Desktop folder."
+    NSLocalNetworkUsageDescription: "MarkTextPro 需要访问本地网络以连接 SSH/SFTP 终端服务器及本地网络服务。"
+    NSAppleEventsUsageDescription: "MarkTextPro 需要 Apple Events 权限以支持自动化和多应用协同。"
+    NSAccessibilityUsageDescription: "MarkTextPro 需要辅助功能权限以支持全局快捷键与跨应用截图贴图协同。"
+  icon: static/icon.icns
+  notarize: false
+  target:
+    - dmg
+    - zip
+dmg:
+  artifactName: 'marktextpro-mac-${arch}-${version}.${ext}'
+  contents:
+    - x: 410
+      y: 240
+      type: 'link'
+      path: '/Applications'
+    - x: 130
+      y: 240
+      type: 'file'
+linux:
+  artifactName: 'marktextpro-linux-${arch}-${version}.${ext}'
+  executableName: 'marktextpro'
+  description: 'MarkTextPro is a fast, open-source Markdown editor focused on speed and usability.'
+  maintainer: 'ScottCheng'
+  category: 'Office;TextEditor;Utility'
+  mimeTypes:
+    - 'text/markdown'
+    - 'text/x-markdown'
+    - 'text/plain'
+    - 'application/vnd.jgraph.mxfile'
+    - 'application/x-drawio'
+    - 'application/vnd.geogebra.file'
+    - 'application/json'
+    - 'application/x-simple-mind-map'
+    - 'application/x-keepass2'
+    - 'application/pdf'
+  icon: 'static/icon.png'
+  desktop:
+    entry:
+      StartupWMClass: 'marktextpro'
+      Keywords: 'marktextpro;'
+  target:
+    - AppImage
+    - snap
+    - deb
+    - rpm
+    - tar.gz
+  fileAssociations:
+    - ext: 'md'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'markdown'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'mmd'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'mdown'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'mdtxt'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'mdtext'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'mdx'
+      name: 'Markdown'
+      description: 'MDX document'
+    - ext: 'drawio'
+      name: 'Drawio'
+      description: 'Draw.io Diagram'
+    - ext: 'ggb'
+      name: 'GeoGebra'
+      description: 'GeoGebra Worksheet'
+    - ext: 'smm'
+      name: 'Simple Mind Map'
+      description: 'Simple Mind Map Document'
+    - ext: 'kdbx'
+      name: 'KeePass KDBX Password Vault'
+      description: 'KeePass compatible encrypted password vault'
+    - ext: 'txt'
+      name: 'Text Document'
+      description: 'Plain text document'
+    - ext: 'text'
+      name: 'Text Document'
+      description: 'Plain text document'
+    - ext: 'pdf'
+      name: 'PDF Document'
+      description: 'Portable Document Format'

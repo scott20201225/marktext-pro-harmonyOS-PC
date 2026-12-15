@@ -1,0 +1,141 @@
+name: HarmonyOS CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build MarkTextPro HarmonyOS HAP
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev jq rsync curl
+
+      - name: Setup HarmonyOS CLI & SDK
+        uses: ErBWs/setup-ohos@v2
+        with:
+          version: '26.0.1.450'
+          cache: true
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: desktop-app/pnpm-lock.yaml
+
+      - name: Cache HarmonyOS Electron runtime libs
+        id: cache-electron-libs
+        uses: actions/cache@v4
+        with:
+          path: electron/libs/arm64-v8a/*.so
+          key: ohos-electron-libs-arm64-v8a-v1
+
+      - name: Ensure HarmonyOS Electron runtime libs
+        if: steps.cache-electron-libs.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ensure-electron-libs.mjs
+
+      - name: Install desktop-app JS dependencies
+        working-directory: desktop-app
+        run: pnpm install --ignore-scripts --frozen-lockfile
+
+      - name: Build HarmonyOS Electron & WebApp bundle
+        env:
+          DESKTOP_OAUTH_CLIENT_ID: ${{ secrets.DESKTOP_OAUTH_CLIENT_ID }}
+          DESKTOP_OAUTH_CLIENT_SECRET: ${{ secrets.DESKTOP_OAUTH_CLIENT_SECRET }}
+        run: node scripts/build-ohos.mjs --skip-hap
+
+      - name: Install OHOS dependencies & assemble HAP
+        env:
+          DEVECO_SDK_HOME: ${{ env.HOS_SDK_HOME }}
+        run: |
+          ohpm install --all
+          hvigorw clean --no-daemon
+          hvigorw assembleHap --mode module -p module=electron@default,web_engine@default -p product=default --no-daemon
+
+      - name: Sign HAP (optional if signing secrets configured)
+        id: sign_hap
+        env:
+          SIGNING_CERT: ${{ secrets.SIGNING_CERT }}
+          SIGNING_PROFILE: ${{ secrets.SIGNING_PROFILE }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -z "${SIGNING_CERT:-}" ] || [ -z "${SIGNING_PROFILE:-}" ] || [ -z "${SIGNING_KEY:-}" ]; then
+            echo "Signing secrets not configured; skipping HAP signing."
+            exit 0
+          fi
+          mkdir -p .signing
+          echo "$SIGNING_CERT" | base64 -d > .signing/app.cer
+          echo "$SIGNING_PROFILE" | base64 -d > .signing/app.p7b
+          echo "$SIGNING_KEY" | base64 -d > .signing/app.p12
+          SIGN_TOOL="$HOS_SDK_HOME/default/openharmony/toolchains/lib/hap-sign-tool.jar"
+          java -jar "$SIGN_TOOL" sign-app \
+            -keyAlias "${{ secrets.KEY_ALIAS || 'ide_demo_app' }}" \
+            -signAlg "SHA256withECDSA" \
+            -mode "localSign" \
+            -appCertFile ".signing/app.cer" \
+            -profileFile ".signing/app.p7b" \
+            -inFile "electron/build/default/outputs/default/electron-default-unsigned.hap" \
+            -keystoreFile ".signing/app.p12" \
+            -outFile "electron/build/default/outputs/default/electron-default-signed.hap" \
+            -keyPwd "${{ secrets.KEY_PASSWORD }}" \
+            -keystorePwd "${{ secrets.KEYSTORE_PASSWORD }}" \
+            -signCode "1"
+          rm -rf .signing
+
+      - name: Prepare release artifacts
+        id: artifacts
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "${GITHUB_REF}" != refs/tags/v* ]]; then
+            VERSION="1.0.0"
+          fi
+          mkdir -p release-assets
+          UNSIGNED_HAP="electron/build/default/outputs/default/electron-default-unsigned.hap"
+          SIGNED_HAP="electron/build/default/outputs/default/electron-default-signed.hap"
+          if [ -f "$SIGNED_HAP" ]; then
+            cp "$SIGNED_HAP" "release-assets/MarkTextPro-${VERSION}-harmonyos-arm64-signed.hap"
+          fi
+          cp "$UNSIGNED_HAP" "release-assets/MarkTextPro-${VERSION}-harmonyos-arm64-unsigned.hap"
+          ls -lh release-assets/
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MarkTextPro-harmonyos-hap
+          path: release-assets/*.hap
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: release-assets/*.hap
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
