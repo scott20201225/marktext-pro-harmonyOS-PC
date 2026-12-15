@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "MarkTextPro monorepo root",
   "private": true,
-  "homepage": "https://github.com/scott20201225/marktext-pro",
+  "homepage": "https://github.com/scott20201225/marktext-pro-harmonyOS-PC",
   "packageManager": "pnpm@10.33.4",
   "engines": {
     "node": ">=20.19.0",

@@ -1,9 +1,11 @@
 import { autoUpdater } from 'electron-updater'
-import { BrowserWindow, Menu, ipcMain, dialog, Notification, app } from 'electron'
+import { BrowserWindow, Menu, ipcMain, dialog, Notification, app, shell } from 'electron'
 import { COMMANDS } from '../../commands'
 import type { CommandManager } from '../../commands'
 import { isOsx } from '../../config'
 import { getCurrentLanguage } from '../../i18n'
+import { isHarmonyOS } from '../../../ohos/ohosWebViewShim'
+import { checkHarmonyOSGitHubRelease } from '../../../ohos/ohosReleaseUpdater'
 
 let runningUpdate = false
 let isManualCheck = false
@@ -135,7 +137,7 @@ export const checkUpdates = (browserWindow: BrowserWindow | null): void => {
 
   if (!runningUpdate) {
     runningUpdate = true
-    if (Notification.isSupported()) {
+    if (!isHarmonyOS() && Notification.isSupported()) {
       new Notification({
         title: 'MarkTextPro',
         body: isZh() ? '正在检查更新…' : 'Checking for updates…'
@@ -143,6 +145,79 @@ export const checkUpdates = (browserWindow: BrowserWindow | null): void => {
     }
     if (win && win.webContents && !win.webContents.isDestroyed()) {
       win.webContents.send('mt::CHECKING_FOR_UPDATE')
+    }
+    if (isHarmonyOS()) {
+      const currentVersion =
+        typeof MARKTEXTPRO_VERSION !== 'undefined' && MARKTEXTPRO_VERSION
+          ? MARKTEXTPRO_VERSION
+          : app.getVersion()
+      void checkHarmonyOSGitHubRelease({
+        appName: 'MarkTextPro',
+        repoSlug: 'scott20201225/marktext-pro-harmonyOS-PC',
+        currentVersion
+      })
+        .then((res) => {
+          runningUpdate = false
+          if (res.hasUpdate) {
+            if (win && !win.isDestroyed()) {
+              void dialog
+                .showMessageBox(win, {
+                  type: 'info',
+                  title: isZh() ? '检查更新' : 'Check for Updates',
+                  message: isZh()
+                    ? `发现新版本 v${res.latestVersion}`
+                    : `Update Available (v${res.latestVersion})`,
+                  detail: isZh()
+                    ? `当前版本为 v${res.currentVersion}，是否前往 GitHub Release 页面下载新版 HarmonyOS 安装包？`
+                    : `Current version is v${res.currentVersion}. Open GitHub Releases to download the new HarmonyOS package?`,
+                  buttons: [isZh() ? '前往下载' : 'Download', isZh() ? '稍后' : 'Later'],
+                  defaultId: 0,
+                  cancelId: 1
+                })
+                .then(({ response }) => {
+                  if (response === 0) {
+                    void shell.openExternal(res.releaseUrl)
+                  }
+                })
+            } else {
+              void shell.openExternal(res.releaseUrl)
+            }
+          } else {
+            if (isManualCheck && win && !win.isDestroyed()) {
+              void dialog.showMessageBox(win, {
+                type: 'info',
+                title: isZh() ? '检查更新' : 'Check for Updates',
+                message: isZh() ? '当前已是最新版本' : 'Up to Date',
+                detail: isZh()
+                  ? `MarkTextPro v${res.currentVersion} 目前已是最新版本。`
+                  : `MarkTextPro v${res.currentVersion} is currently the newest version.`,
+                buttons: [isZh() ? '确定' : 'OK']
+              })
+            }
+            if (win && win.webContents && !win.webContents.isDestroyed()) {
+              win.webContents.send('mt::UPDATE_NOT_AVAILABLE', 'Current version is up-to-date.')
+            }
+          }
+          isManualCheck = false
+        })
+        .catch((err: unknown) => {
+          runningUpdate = false
+          const msg = err instanceof Error ? err.message : String(err)
+          if (isManualCheck && win && !win.isDestroyed()) {
+            void dialog.showMessageBox(win, {
+              type: 'warning',
+              title: isZh() ? '检查更新' : 'Check for Updates',
+              message: isZh() ? '检查更新失败' : 'Update Check Failed',
+              detail: msg,
+              buttons: [isZh() ? '确定' : 'OK']
+            })
+          }
+          isManualCheck = false
+          if (win && win.webContents && !win.webContents.isDestroyed()) {
+            win.webContents.send('mt::UPDATE_ERROR', msg)
+          }
+        })
+      return
     }
     const checkPromise = autoUpdater.checkForUpdates()
     if (checkPromise && typeof checkPromise.catch === 'function') {
@@ -165,7 +240,7 @@ export const checkUpdates = (browserWindow: BrowserWindow | null): void => {
       })
     }
   } else {
-    if (Notification.isSupported()) {
+    if (!isHarmonyOS() && Notification.isSupported()) {
       new Notification({
         title: 'MarkTextPro',
         body: isZh() ? '正在检查更新…' : 'Checking for updates…'

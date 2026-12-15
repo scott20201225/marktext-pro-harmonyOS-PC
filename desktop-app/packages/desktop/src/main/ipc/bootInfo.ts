@@ -4,6 +4,7 @@ import { app, ipcMain } from 'electron'
 import { rgPath } from '@vscode/ripgrep'
 import { MARKDOWN_INCLUSIONS } from 'common/filesystem/paths'
 import type { BootInfo } from '@shared/types/ipc'
+import { isHarmonyOS } from '../../ohos/ohosWebViewShim'
 
 const ENV_ALLOWLIST = [
   'NODE_ENV',
@@ -33,6 +34,7 @@ const resolveRipgrepBinary = (): string => {
 }
 
 const computeIsUpdatable = (): boolean => {
+  if (isHarmonyOS()) return true
   const resources = process.resourcesPath
   if (!resources) return false
   try {

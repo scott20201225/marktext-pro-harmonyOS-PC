@@ -5,14 +5,18 @@ import * as actions from '../actions/help'
 import { checkUpdates } from '../actions/marktextpro'
 import { t } from '../../i18n'
 import { withTopLevelMenuMnemonic } from './mnemonics'
+import { isHarmonyOS } from '../../../ohos/ohosWebViewShim'
 
-const REPO_URL = 'https://github.com/scott20201225/marktext-pro'
+const REPO_URL = 'https://github.com/scott20201225/marktext-pro-harmonyOS-PC'
+const DOCS_REPO_URL = 'https://github.com/scott20201225/marktext-pro'
 const REPO_BRANCH = 'main'
-const END_USER_DOCS_URL = `${REPO_URL}/blob/${REPO_BRANCH}/packages/website/content/docs/end-user`
+const END_USER_DOCS_URL = `${DOCS_REPO_URL}/blob/${REPO_BRANCH}/packages/website/content/docs/end-user`
 
 /// Check whether the package is updatable at runtime.
 const isUpdatable = (): boolean => {
-  // TODO: If not updatable, allow to check whether there is a new version available.
+  if (isHarmonyOS()) {
+    return true
+  }
 
   const resFile = isFile(path.join(process.resourcesPath, 'app-update.yml'))
   if (!resFile) {
@@ -89,7 +93,7 @@ export default function(): MenuItemConstructorOptions {
     {
       label: t('menu.help.license'),
       click() {
-        shell.openExternal(`${REPO_URL}/blob/${REPO_BRANCH}/LICENSE`)
+        shell.openExternal(`${REPO_URL}/blob/${REPO_BRANCH}/desktop-app/LICENSE`)
       }
     }
   ]
