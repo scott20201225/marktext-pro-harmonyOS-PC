@@ -7,7 +7,7 @@
 ## 核心功能
 
 - Markdown 所见即所得编辑与源码模式
-- 内置 Draw.io 流程图、GeoGebra 几何/函数画板、思维导图、PDF 阅读器与 KeePass（`.kdbx`）密码库
+- 内置 Draw.io 流程图、思维导图、PDF 阅读器与 KeePass（`.kdbx`）密码库
 - 内置 SSH / SFTP 终端
 - 集成 GitHub Desktop 仓库管理与代码同步
 - 支持剪贴板历史、截屏贴图与局域网跨设备传输（LAN Share / MarkShare）

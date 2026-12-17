@@ -2,7 +2,7 @@ import { BrowserWindow, ipcMain, type WebContentsView } from 'electron'
 import log from 'electron-log'
 import { pathToFileURL } from 'url'
 
-export type OhosEmbeddedKind = 'drawio' | 'geogebra' | 'mindmap' | 'pdf' | 'github-desktop'
+export type OhosEmbeddedKind = 'drawio' | 'mindmap' | 'pdf' | 'github-desktop'
 
 interface OhosViewRecord {
   viewId: number

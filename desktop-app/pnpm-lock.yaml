@@ -61,51 +61,15 @@ importers:
       '@electron-toolkit/utils':
         specifier: ^4.0.0
         version: 4.0.0(electron@42.1.0)
-      '@element-plus/icons-vue':
-        specifier: ^2.3.2
-        version: 2.3.2(vue@3.5.39(typescript@6.0.3))
-      '@floating-ui/core':
-        specifier: ^1.8.0
-        version: 1.8.0
-      '@github/alive-client':
-        specifier: ^1.2.0
-        version: 1.2.0
       '@hfelix/electron-localshortcut':
         specifier: ^4.0.1
         version: 4.0.1
-      '@intlify/core-base':
-        specifier: ^11.4.6
-        version: 11.4.6
-      '@marktextpro/file-icons':
-        specifier: workspace:*
-        version: link:../file-icons
-      '@marktextpro/muyajs':
-        specifier: workspace:*
-        version: link:../muyajs
-      '@muyajs/core':
-        specifier: workspace:*
-        version: link:../muya
-      '@popperjs/core':
-        specifier: ^2.11.8
-        version: 2.11.8
       '@vscode/ripgrep':
         specifier: ^1.18.0
         version: 1.18.0
       '@xmldom/xmldom':
         specifier: ^0.8.13
         version: 0.8.13
-      '@xterm/addon-fit':
-        specifier: ^0.10.0
-        version: 0.10.0(@xterm/xterm@5.5.0)
-      '@xterm/addon-search':
-        specifier: ^0.15.0
-        version: 0.15.0(@xterm/xterm@5.5.0)
-      '@xterm/addon-webgl':
-        specifier: ^0.18.0
-        version: 0.18.0(@xterm/xterm@5.5.0)
-      '@xterm/xterm':
-        specifier: ^5.5.0
-        version: 5.5.0
       app-path:
         specifier: ^3.3.0
         version: 3.3.0
@@ -127,51 +91,18 @@ importers:
       chokidar:
         specifier: ^5.0.0
         version: 5.0.0
-      classnames:
-        specifier: 2.5.1
-        version: 2.5.1
-      codemirror:
-        specifier: ^5.65.21
-        version: 5.65.21
-      codemirror-mode-elixir:
-        specifier: ^1.1.2
-        version: 1.1.2(codemirror@5.65.21)
-      codemirror-mode-luau:
-        specifier: ^1.0.9
-        version: 1.0.9
-      codemirror-mode-zig:
-        specifier: ^1.0.15
-        version: 1.0.15
       command-exists:
         specifier: ^1.2.9
         version: 1.2.9
       compare-versions:
         specifier: ^3.6.0
         version: 3.6.0
-      date-fns:
-        specifier: ^4.4.0
-        version: 4.4.0
       dayjs:
         specifier: ^1.11.21
         version: 1.11.21
-      deep-equal:
-        specifier: ^2.2.3
-        version: 2.2.3
-      dexie:
-        specifier: ^3.2.7
-        version: 3.2.7
       diff:
         specifier: ^9.0.0
         version: 9.0.0
-      dom-autoscroller:
-        specifier: ^2.3.4
-        version: 2.3.4
-      dompurify:
-        specifier: ^3.4.11
-        version: 3.4.11
-      dragula:
-        specifier: ^3.7.3
-        version: 3.7.3
       dugite:
         specifier: ^3.2.2
         version: 3.2.2
@@ -187,24 +118,9 @@ importers:
       electron-window-state:
         specifier: ^5.0.3
         version: 5.0.3
-      element-plus:
-        specifier: ^2.14.2
-        version: 2.14.3(vue@3.5.39(typescript@6.0.3))
-      element-resize-detector:
-        specifier: ^1.2.4
-        version: 1.2.4
-      event-kit:
-        specifier: ^2.5.3
-        version: 2.5.3
-      execall:
-        specifier: ^3.0.0
-        version: 3.0.0
       fflate:
         specifier: ^0.7.5
         version: 0.7.5
-      flowchart.js:
-        specifier: ^1.18.0
-        version: 1.18.0
       font-list:
         specifier: ^2.1.0
         version: 2.1.0
@@ -217,39 +133,18 @@ importers:
       fuzzaldrin:
         specifier: ^2.1.0
         version: 2.1.0
-      fuzzaldrin-plus:
-        specifier: ^0.6.0
-        version: 0.6.0
-      github-markdown-css:
-        specifier: ^5.9.0
-        version: 5.9.0
-      html-tags:
-        specifier: ^5.1.0
-        version: 5.1.0
       iconv-lite:
         specifier: ^0.7.3
         version: 0.7.3
-      iso-639-1:
-        specifier: ^3.1.5
-        version: 3.1.6
       isomorphic-git:
         specifier: ^1.45.11
         version: 1.45.11
-      joplin-turndown-plugin-gfm:
-        specifier: ^1.0.12
-        version: 1.0.12
       jsqr:
         specifier: ^1.4.0
         version: 1.4.0
-      katex:
-        specifier: ^0.17.0
-        version: 0.17.0
       keytar:
         specifier: ^7.9.0
         version: 7.9.0
-      lodash:
-        specifier: ^4.18.1
-        version: 4.18.1
       marked:
         specifier: ^4.3.0
         version: 4.3.0
@@ -259,18 +154,12 @@ importers:
       memoize-one:
         specifier: 4.0.3
         version: 4.0.3
-      mermaid:
-        specifier: ^11.15.0
-        version: 11.16.0
       minimatch:
         specifier: ^10.2.5
         version: 10.2.5
       minimist:
         specifier: ^1.2.8
         version: 1.2.8
-      mitt:
-        specifier: ^3.0.1
-        version: 3.0.1
       ms:
         specifier: ^2.1.3
         version: 2.1.3
@@ -280,27 +169,12 @@ importers:
       p-memoize:
         specifier: ^7.1.1
         version: 7.1.1
-      pako:
-        specifier: ^2.1.0
-        version: 2.2.0
-      parse-dds:
-        specifier: ^1.2.1
-        version: 1.2.1
       pathe:
         specifier: ^2.0.3
         version: 2.0.3
-      pinia:
-        specifier: ^3.0.4
-        version: 3.0.4(typescript@6.0.3)(vue@3.5.39(typescript@6.0.3))
       plist:
         specifier: ^5.0.0
         version: 5.0.0
-      primer-support:
-        specifier: ^4.7.2
-        version: 4.7.2
-      prismjs:
-        specifier: ^1.30.0
-        version: 1.30.0
       quick-lru:
         specifier: ^3.0.0
         version: 3.0.0
@@ -313,15 +187,6 @@ importers:
       semver:
         specifier: ^7.8.5
         version: 7.8.5
-      snabbdom:
-        specifier: ^3.6.4
-        version: 3.6.4
-      snabbdom-to-html:
-        specifier: ^7.1.0
-        version: 7.1.0
-      snapsvg-cjs:
-        specifier: ^0.0.6
-        version: 0.0.6(eve@0.5.4)
       source-map-support:
         specifier: ^0.4.18
         version: 0.4.18
@@ -334,36 +199,15 @@ importers:
       string-argv:
         specifier: ^0.3.2
         version: 0.3.2
-      textarea-caret:
-        specifier: ^3.1.0
-        version: 3.1.0
       triple-beam:
         specifier: ^1.4.1
         version: 1.4.1
       tslib:
         specifier: ^2.8.1
         version: 2.8.1
-      turndown:
-        specifier: ^7.2.4
-        version: 7.2.4
-      underscore:
-        specifier: ^1.13.8
-        version: 1.13.8
       untildify:
         specifier: ^3.0.3
         version: 3.0.3
-      vega-embed:
-        specifier: ^7.1.0
-        version: 7.1.0(vega-lite@6.4.3(vega@6.2.0))(vega@6.2.0)
-      vue-i18n:
-        specifier: ^11.4.6
-        version: 11.4.6(vue@3.5.39(typescript@6.0.3))
-      vue-router:
-        specifier: ^4.6.4
-        version: 4.6.4(vue@3.5.39(typescript@6.0.3))
-      webfontloader:
-        specifier: ^1.6.28
-        version: 1.6.28
       which:
         specifier: ^5.0.0
         version: 5.0.0
@@ -380,12 +224,36 @@ importers:
       '@electron/rebuild':
         specifier: ^4.0.4
         version: 4.2.0
+      '@element-plus/icons-vue':
+        specifier: ^2.3.2
+        version: 2.3.2(vue@3.5.39(typescript@6.0.3))
+      '@floating-ui/core':
+        specifier: ^1.8.0
+        version: 1.8.0
       '@floating-ui/react-dom':
         specifier: ^2.1.9
         version: 2.1.9(react-dom@16.14.0(react@16.14.0))(react@16.14.0)
+      '@github/alive-client':
+        specifier: ^1.2.0
+        version: 1.2.0
+      '@intlify/core-base':
+        specifier: ^11.4.6
+        version: 11.4.6
+      '@marktextpro/file-icons':
+        specifier: workspace:*
+        version: link:../file-icons
+      '@marktextpro/muyajs':
+        specifier: workspace:*
+        version: link:../muyajs
+      '@muyajs/core':
+        specifier: workspace:*
+        version: link:../muya
       '@playwright/test':
         specifier: ^1.61.0
         version: 1.61.1
+      '@popperjs/core':
+        specifier: ^2.11.8
+        version: 2.11.8
       '@types/codemirror':
         specifier: ^5.60.17
         version: 5.60.17
@@ -440,15 +308,60 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^4.1.9
         version: 4.1.10(vitest@4.1.10)
+      '@xterm/addon-fit':
+        specifier: ^0.10.0
+        version: 0.10.0(@xterm/xterm@5.5.0)
+      '@xterm/addon-search':
+        specifier: ^0.15.0
+        version: 0.15.0(@xterm/xterm@5.5.0)
+      '@xterm/addon-webgl':
+        specifier: ^0.18.0
+        version: 0.18.0(@xterm/xterm@5.5.0)
+      '@xterm/xterm':
+        specifier: ^5.5.0
+        version: 5.5.0
       awesome-node-loader:
         specifier: ^1.1.1
         version: 1.1.1
+      classnames:
+        specifier: 2.5.1
+        version: 2.5.1
+      codemirror:
+        specifier: ^5.65.21
+        version: 5.65.21
+      codemirror-mode-elixir:
+        specifier: ^1.1.2
+        version: 1.1.2(codemirror@5.65.21)
+      codemirror-mode-luau:
+        specifier: ^1.0.9
+        version: 1.0.9
+      codemirror-mode-zig:
+        specifier: ^1.0.15
+        version: 1.0.15
       cross-env:
         specifier: ^10.1.0
         version: 10.1.0
       css-loader:
         specifier: ^7.1.4
         version: 7.1.4(webpack@5.108.4)
+      date-fns:
+        specifier: ^4.4.0
+        version: 4.4.0
+      deep-equal:
+        specifier: ^2.2.3
+        version: 2.2.3
+      dexie:
+        specifier: ^3.2.7
+        version: 3.2.7
+      dom-autoscroller:
+        specifier: ^2.3.4
+        version: 2.3.4
+      dompurify:
+        specifier: ^3.4.11
+        version: 3.4.11
+      dragula:
+        specifier: ^3.7.3
+        version: 3.7.3
       electron:
         specifier: ~42.1.0
         version: 42.1.0
@@ -458,27 +371,84 @@ importers:
       electron-vite:
         specifier: ^5.0.0
         version: 5.0.0(vite@7.3.6(@types/node@22.20.1)(jiti@2.7.0)(less@4.6.7)(lightningcss@1.32.0)(sass@1.101.6)(terser@5.49.0)(tsx@4.23.0)(yaml@2.9.0))
+      element-plus:
+        specifier: ^2.14.2
+        version: 2.14.3(vue@3.5.39(typescript@6.0.3))
+      element-resize-detector:
+        specifier: ^1.2.4
+        version: 1.2.4
+      event-kit:
+        specifier: ^2.5.3
+        version: 2.5.3
+      execall:
+        specifier: ^3.0.0
+        version: 3.0.0
       file-loader:
         specifier: ^6.2.0
         version: 6.2.0(webpack@5.108.4)
+      flowchart.js:
+        specifier: ^1.18.0
+        version: 1.18.0
       focus-trap-react:
         specifier: 8.11.3
         version: 8.11.3(prop-types@15.8.1)(react-dom@16.14.0(react@16.14.0))(react@16.14.0)
+      fuzzaldrin-plus:
+        specifier: ^0.6.0
+        version: 0.6.0
+      github-markdown-css:
+        specifier: ^5.9.0
+        version: 5.9.0
+      html-tags:
+        specifier: ^5.1.0
+        version: 5.1.0
       html-webpack-plugin:
         specifier: ^5.6.7
         version: 5.6.7(webpack@5.108.4)
+      iso-639-1:
+        specifier: ^3.1.5
+        version: 3.1.6
+      joplin-turndown-plugin-gfm:
+        specifier: ^1.0.12
+        version: 1.0.12
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1(@noble/hashes@2.2.0)
+      katex:
+        specifier: ^0.17.0
+        version: 0.17.0
+      lodash:
+        specifier: ^4.18.1
+        version: 4.18.1
+      mermaid:
+        specifier: ^11.15.0
+        version: 11.16.0
       mini-css-extract-plugin:
         specifier: ^2.10.2
         version: 2.10.2(webpack@5.108.4)
+      mitt:
+        specifier: ^3.0.1
+        version: 3.0.1
+      pako:
+        specifier: ^2.1.0
+        version: 2.2.0
+      parse-dds:
+        specifier: ^1.2.1
+        version: 1.2.1
       patch-package:
         specifier: ^8.0.1
         version: 8.0.1
+      pinia:
+        specifier: ^3.0.4
+        version: 3.0.4(typescript@6.0.3)(vue@3.5.39(typescript@6.0.3))
       postcss-preset-env:
         specifier: ^11.3.1
         version: 11.3.2(postcss@8.5.15)
+      primer-support:
+        specifier: ^4.7.2
+        version: 4.7.2
+      prismjs:
+        specifier: ^1.30.0
+        version: 1.30.0
       prop-types:
         specifier: 15.8.1
         version: 15.8.1
@@ -506,15 +476,36 @@ importers:
       sass-loader:
         specifier: ^16.0.8
         version: 16.0.8(sass@1.101.6)(webpack@5.108.4)
+      snabbdom:
+        specifier: ^3.6.4
+        version: 3.6.4
+      snabbdom-to-html:
+        specifier: ^7.1.0
+        version: 7.1.0
+      snapsvg-cjs:
+        specifier: ^0.0.6
+        version: 0.0.6(eve@0.5.4)
+      textarea-caret:
+        specifier: ^3.1.0
+        version: 3.1.0
       ts-loader:
         specifier: ^9.6.2
         version: 9.6.2(loader-utils@3.3.1)(typescript@6.0.3)(webpack@5.108.4)
       tsx:
         specifier: ^4.22.4
         version: 4.23.0
+      turndown:
+        specifier: ^7.2.4
+        version: 7.2.4
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
+      underscore:
+        specifier: ^1.13.8
+        version: 1.13.8
+      vega-embed:
+        specifier: ^7.1.0
+        version: 7.1.0(vega-lite@6.4.3(vega@6.2.0))(vega@6.2.0)
       vite:
         specifier: ^7.3.5
         version: 7.3.6(@types/node@22.20.1)(jiti@2.7.0)(less@4.6.7)(lightningcss@1.32.0)(sass@1.101.6)(terser@5.49.0)(tsx@4.23.0)(yaml@2.9.0)
@@ -527,9 +518,18 @@ importers:
       vue:
         specifier: ^3.5.38
         version: 3.5.39(typescript@6.0.3)
+      vue-i18n:
+        specifier: ^11.4.6
+        version: 11.4.6(vue@3.5.39(typescript@6.0.3))
+      vue-router:
+        specifier: ^4.6.4
+        version: 4.6.4(vue@3.5.39(typescript@6.0.3))
       vue-tsc:
         specifier: ^3.3.5
         version: 3.3.7(typescript@6.0.3)
+      webfontloader:
+        specifier: ^1.6.28
+        version: 1.6.28
       webpack:
         specifier: ^5.108.4
         version: 5.108.4(lightningcss@1.32.0)(postcss@8.5.15)(webpack-cli@6.0.1)

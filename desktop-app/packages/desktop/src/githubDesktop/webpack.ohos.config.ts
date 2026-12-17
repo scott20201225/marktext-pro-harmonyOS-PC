@@ -76,6 +76,7 @@ const aliases: Record<string, string | false> = {
   'fs-admin': path.join(shimsDir, 'fsAdmin.ts'),
   'registry-js': path.join(shimsDir, 'registryJs.ts'),
   koffi: path.join(shimsDir, 'fsAdmin.ts'),
+  '@github/copilot-sdk/dist/generated/rpc': path.join(shimsDir, 'copilotSdk.ts'),
   '@github/copilot-sdk': path.join(shimsDir, 'copilotSdk.ts'),
   'desktop-notifications/dist/notification-callback': path.resolve(upstreamDir, 'shims/desktop-notifications.ts'),
   'desktop-notifications': path.resolve(upstreamDir, 'shims/desktop-notifications.ts'),

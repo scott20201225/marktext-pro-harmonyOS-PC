@@ -105,31 +105,6 @@ syncFiltered(path.join(desktopPkgDir, 'src', 'drawioWebApp', 'drawio'), path.joi
   '--exclude=*.map'
 ])
 
-const keepGgbLocales = ['en', 'zh', 'de', 'es', 'fr', 'ja', 'ko', 'nl', 'pt', 'tr']
-syncFiltered(
-  path.join(desktopPkgDir, 'src', 'geoGebraWebApp', 'webapp'),
-  path.join(resRoot, 'geogebra'),
-  [
-    '--exclude=tablet3d/',
-    '--exclude=web/',
-    '--exclude=webSimple/',
-    '--exclude=dev/',
-    '--exclude=partners/',
-    '--exclude=*Test*.html',
-    '--exclude=*test*.html',
-    '--exclude=assess.html',
-    '--exclude=bugBisector.html',
-    '--exclude=buttons.html',
-    '--exclude=coords.json',
-    '--exclude=evaluator.html',
-    '--exclude=notes-bycs*.html',
-    '--exclude=notes-murokdev.html',
-    '--exclude=showcase.html',
-    ...keepGgbLocales.map((l) => `--include=web3d/js/properties_keys_${l}*.js`),
-    '--exclude=web3d/js/properties_keys_*.js'
-  ]
-)
-
 syncFiltered(
   path.join(desktopPkgDir, 'src', 'mindMapWebApp', 'mind-map'),
   path.join(resRoot, 'mindmap'),
@@ -166,11 +141,6 @@ const bridgeSnippet =
   '<script>(function(){if(!window.electron&&window.parent&&window.parent!==window&&window.parent.__ohosCreateFrameBridge){try{window.electron=window.parent.__ohosCreateFrameBridge(window);}catch(e){}}window.addEventListener("error",function(ev){try{window.electron&&window.electron.ipcRenderer&&window.electron.ipcRenderer.send("mt::ohos-view::log",{level:"error",message:"frame error: "+String((ev&&ev.message)||ev)});}catch(_){}});window.addEventListener("unhandledrejection",function(ev){try{window.electron&&window.electron.ipcRenderer&&window.electron.ipcRenderer.send("mt::ohos-view::log",{level:"error",message:"frame rejection: "+String((ev&&ev.reason)||ev)});}catch(_){}});})();</script>'
 const embeddedHtmlFiles = [
   'drawio/index.html',
-  'geogebra/calculator.html',
-  'geogebra/3d.html',
-  'geogebra/geometry.html',
-  'geogebra/cas.html',
-  'geogebra/scientific.html',
   'mindmap/index.html',
   'pdfjs/web/viewer.html',
   'githubDesktop/out-ohos/index.html'

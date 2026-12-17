@@ -7,7 +7,7 @@ English | [简体中文](./README-CN.md)
 ## Features
 
 - Markdown WYSIWYG & Source Mode editing
-- Embedded Draw.io, GeoGebra, MindMap, PDF, and KeePass (`.kdbx`) viewers/editors
+- Embedded Draw.io, MindMap, PDF, and KeePass (`.kdbx`) viewers/editors
 - Built-in SSH / SFTP terminal
 - Integrated GitHub Desktop workflow
 - HarmonyOS PC clipboard history, in-app capture & pin window, and LAN / MarkShare cross-device transfer

@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.scott20201225.marktextpro",
     "vendor": "scottcheng",
-    "versionCode": 1000000,
-    "versionName": "1.0.0",
+    "versionCode": 1040200,
+    "versionName": "1.4.2",
     "icon": "$media:app_icon",
     "label": "$string:app_name",
     "configuration": "$profile:configuration",

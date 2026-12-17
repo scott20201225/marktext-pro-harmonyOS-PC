@@ -5,7 +5,7 @@
   "name": "electron",
   "description": "Please describe the basic information.",
   "main": "",
-  "version": "1.0.0",
+  "version": "1.4.2",
   "dependencies": {
     "web_engine": 'file:../web_engine',
   }

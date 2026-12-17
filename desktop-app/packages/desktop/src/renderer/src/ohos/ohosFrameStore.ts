@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 
-export type OhosEmbeddedKind = 'drawio' | 'geogebra' | 'mindmap' | 'pdf' | 'github-desktop'
+export type OhosEmbeddedKind = 'drawio' | 'mindmap' | 'pdf' | 'github-desktop'
 
 export interface OhosFrameState {
   viewId: number
