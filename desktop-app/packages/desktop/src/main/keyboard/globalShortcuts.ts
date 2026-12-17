@@ -165,6 +165,7 @@ export const isMarkShotHisRunning = (): boolean => {
 
 let coordinationTimer: NodeJS.Timeout | null = null
 let isShortcutsRegisteredByMarkText = false
+let lastClipboardShortcutAt = 0
 
 const screenshotShortcuts = [
   'Control+Shift+1',
@@ -247,7 +248,16 @@ const registerOurShortcuts = (): void => {
             log.info(`[GlobalShortcut] MarkNotePro or MarkShotHis is active. MarkTextPro yields shortcut 2/3 (${shortcut}).`)
             return
           }
+          const now = Date.now()
+          if (now - lastClipboardShortcutAt < 300) {
+            return
+          }
+          lastClipboardShortcutAt = now
           log.info(`[GlobalShortcut] 🔥 MarkTextPro triggered clipboard modal via: ${shortcut} (isOsx=${isOsx})`)
+          if (captureManager.isCapturing) {
+            log.info('[GlobalShortcut] Closing active capture before toggling clipboard modal')
+            captureManager.close()
+          }
           if (isOsx && !isMacTestingWindowsClipboard()) {
             getMacNativeHelper().toggleClipboard()
           } else {

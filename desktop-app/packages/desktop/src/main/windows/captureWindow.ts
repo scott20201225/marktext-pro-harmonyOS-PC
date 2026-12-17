@@ -29,6 +29,7 @@ export class CaptureWindowManager {
   private _currentPayload: ScreenCaptureDisplayInfo | null = null
   private _isCapturing = false
   private _isClosing = false
+  private _lastClosedAt = 0
   private _isNativeMode = false
   private _wasEditorActive = false
   private _fallbackTimer: NodeJS.Timeout | null = null
@@ -40,6 +41,10 @@ export class CaptureWindowManager {
 
   public get isCapturing(): boolean {
     return this._isCapturing
+  }
+
+  public get lastClosedAt(): number {
+    return this._lastClosedAt
   }
 
   public get isNativeMode(): boolean {
@@ -551,6 +556,7 @@ export class CaptureWindowManager {
       this._win = null
       this._isCapturing = false
       this._isClosing = false
+      this._lastClosedAt = Date.now()
       this._currentPayload = null
     })
   }
@@ -663,6 +669,7 @@ export class CaptureWindowManager {
     if (this._isClosing) return
     this._isClosing = true
     this._isCapturing = false
+    this._lastClosedAt = Date.now()
 
     try {
       if (this._fallbackTimer) {

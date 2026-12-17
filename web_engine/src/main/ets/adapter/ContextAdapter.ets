@@ -62,19 +62,49 @@ export class ContextAdapter extends BaseAdapter {
         this.activeWindow = activeWindow;
     }
 
+    private findFallbackProxy(): WebProxy | undefined {
+        const list = this.abilityManager.getProxyList();
+        if (!list || list.length === 0) {
+            return undefined;
+        }
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].getWindowId() === 'browser1' && list[i].getWindowContext()) {
+                return list[i];
+            }
+        }
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].getWindowContext()) {
+                return list[i];
+            }
+        }
+        return list[0];
+    }
+
     public getActiveContext(): Context | undefined {
-        let activeProxy = this.abilityManager.getProxy(this.activeWindow);
+        let activeProxy = this.activeWindow ? this.abilityManager.getProxy(this.activeWindow) : undefined;
         if (!activeProxy) {
+            activeProxy = this.findFallbackProxy();
+            if (activeProxy) {
+                this.activeWindow = activeProxy.getWindowId();
+            }
+        }
+        const ctx = activeProxy?.getWindowContext() || this.context;
+        if (!ctx) {
             LogUtil.error(TAG, 'no active window context');
         }
-        return activeProxy?.getWindowContext();
+        return ctx;
     }
 
     public getActiveProxy(): WebProxy {
-        let activeProxy = this.abilityManager.getProxy(this.activeWindow);
+        let activeProxy = this.activeWindow ? this.abilityManager.getProxy(this.activeWindow) : undefined;
         if (!activeProxy) {
-            LogUtil.error(TAG, 'no active window');
-            return new FakeWebProxy()
+            activeProxy = this.findFallbackProxy();
+            if (activeProxy) {
+                this.activeWindow = activeProxy.getWindowId();
+            } else {
+                LogUtil.error(TAG, 'no active window');
+                return new FakeWebProxy();
+            }
         }
         return activeProxy;
     }

@@ -7,6 +7,7 @@ import { onInternalChannel } from '../utils/internalIpc'
 import { getClipboardService } from '../clipboard'
 import { isOsx } from '../config'
 import { isHarmonyOS } from '../../ohos/ohosWebViewShim'
+import { getCaptureWindowManager } from './captureWindow'
 
 export class ClipboardModalWindow {
   private _win: BrowserWindow | null = null
@@ -236,7 +237,15 @@ export class ClipboardModalWindow {
       : Math.round(dispY + (dispH - winHeight) / 2)
 
     const justCreated = !this._win || this._win.isDestroyed()
-    if (justCreated) {
+    if (justCreated && isHarmonyOS()) {
+      const sinceCaptureClose = Date.now() - getCaptureWindowManager().lastClosedAt
+      if (sinceCaptureClose >= 0 && sinceCaptureClose < 280) {
+        const waitMs = 280 - sinceCaptureClose
+        log.info(`[ClipboardModal] Waiting ${waitMs}ms for OHOS ability restore after capture close`)
+        await new Promise<void>((resolve) => setTimeout(resolve, waitMs))
+      }
+    }
+    if (justCreated && (!this._win || this._win.isDestroyed())) {
       this._createWindow({ x: posX, y: posY, width: winWidth, height: winHeight })
     }
 
@@ -255,7 +264,10 @@ export class ClipboardModalWindow {
     const config = clipboardService.getConfig()
     if (config.enabled) {
       try {
-        await clipboardService.checkClipboardNow()
+        await Promise.race([
+          clipboardService.checkClipboardNow(),
+          new Promise<void>((resolve) => setTimeout(resolve, 400))
+        ])
       } catch (err) {
         log.warn('[ClipboardModal] checkClipboardNow error:', err as Error)
       }
@@ -288,6 +300,11 @@ export class ClipboardModalWindow {
       this._win.webContents?.focus()
     } else if (isHarmonyOS()) {
       if (!justCreated) {
+        try {
+          if (typeof this._win.moveTop === 'function') {
+            this._win.moveTop()
+          }
+        } catch {}
         this._win.show()
       }
       this._win.focus()
@@ -319,13 +336,24 @@ export class ClipboardModalWindow {
   public hide(): void {
     if (!this._win || this._win.isDestroyed()) return
     if (isHarmonyOS()) {
+      const win = this._win
+      this._win = null
+      this._isReady = false
+      this._pendingShowPayload = null
       try {
-        const b = this._win.getBounds()
+        const b = win.getBounds()
         if (b && b.width > 0 && b.height > 0) {
           this._lastBounds = { x: b.x, y: b.y, width: b.width, height: b.height }
         }
       } catch {}
-      this._win.close()
+      try {
+        win.removeAllListeners('closed')
+      } catch {}
+      try {
+        if (!win.isDestroyed()) {
+          win.close()
+        }
+      } catch {}
       return
     }
     if (this._win.isVisible()) {
@@ -366,12 +394,53 @@ export class ClipboardModalWindow {
     // Intentionally no-op: auxiliary window close/hide must never steal focus or switch spaces to MarkNotePro!
   }
 
+  private _isShowing = false
+  private _lastToggleAt = 0
+
   public toggle(isNativeMode: boolean = false): void {
+    const now = Date.now()
+    if (now - this._lastToggleAt < 300) {
+      log.info('[ClipboardModal] toggle ignored due to debounce cooldown')
+      return
+    }
+    this._lastToggleAt = now
     this._isNativeMode = isNativeMode
+
+    if (this._isShowing) {
+      log.info('[ClipboardModal] toggle ignored while show is in flight')
+      return
+    }
+
     if (this._win && !this._win.isDestroyed() && this._win.isVisible()) {
+      if (isHarmonyOS()) {
+        let focused = true
+        try {
+          focused = this._win.isFocused()
+        } catch {}
+        if (!focused) {
+          log.info('[ClipboardModal] toggle: existing OHOS modal unfocused, closing and recreating focused')
+          this.hide()
+          void this._safeShow(isNativeMode)
+          return
+        }
+      }
+      log.info('[ClipboardModal] toggle: hiding active modal')
       this.hide()
     } else {
-      this.show(isNativeMode)
+      log.info(`[ClipboardModal] toggle: showing modal (isNativeMode=${isNativeMode})`)
+      void this._safeShow(isNativeMode)
+    }
+  }
+
+  private async _safeShow(isNativeMode: boolean): Promise<void> {
+    if (this._isShowing) return
+    this._isShowing = true
+    try {
+      await this.show(isNativeMode)
+    } catch (err) {
+      log.error('[ClipboardModal] show failed:', err as Error)
+    } finally {
+      this._isShowing = false
     }
   }
 
