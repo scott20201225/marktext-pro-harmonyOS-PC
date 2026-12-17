@@ -773,11 +773,17 @@ html.ohos-platform *::after {
   -webkit-backdrop-filter: none !important;
 }
 
-html.ohos-platform,
-html.ohos-platform body,
-html.ohos-platform #app,
+html.ohos-platform:not(.ohos-transparent-window),
+html.ohos-platform:not(.ohos-transparent-window) body,
+html.ohos-platform:not(.ohos-transparent-window) #app,
 html.ohos-platform .editor-container {
   background: var(--sideBarBgColor) !important;
+}
+
+html.ohos-platform.ohos-transparent-window,
+html.ohos-platform.ohos-transparent-window body,
+html.ohos-platform.ohos-transparent-window #app {
+  background: transparent !important;
 }
 
 html.ohos-platform .editor-middle,

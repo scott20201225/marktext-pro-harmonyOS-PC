@@ -353,6 +353,13 @@ export const registerClipboardIpcHandlers = (): void => {
   })
 
   ipcMain.on(
+    'mt::pin-toolbar-resize',
+    (_event, data: { pinId: string; width: number; height: number }) => {
+      pinManager.resizeToolbar(data.pinId, data.width, data.height)
+    }
+  )
+
+  ipcMain.on(
     'mt::pin-edit-action',
     (_event, data: { pinId: string; action: string; [key: string]: any }) => {
       const pinWin = pinManager.getPinWindow(data.pinId)
@@ -365,21 +372,14 @@ export const registerClipboardIpcHandlers = (): void => {
   ipcMain.on(
     'mt::pin-edit-state-sync',
     (_event, data: { pinId: string; [key: string]: any }) => {
-      const tbWin = pinManager.getToolbarWindow(data.pinId)
-      if (tbWin && !tbWin.isDestroyed()) {
-        tbWin.webContents.send('mt::pin-edit-state-sync', data)
-      }
+      pinManager.syncToolbarState(data.pinId, data)
     }
   )
 
   ipcMain.on(
     'mt::pin-toolbar-drag',
     (_event, data: { pinId: string; dx: number; dy: number }) => {
-      const tbWin = pinManager.getToolbarWindow(data.pinId)
-      if (tbWin && !tbWin.isDestroyed()) {
-        const [x, y] = tbWin.getPosition()
-        tbWin.setPosition(Math.round(x + data.dx), Math.round(y + data.dy))
-      }
+      pinManager.dragToolbar(data.pinId, data.dx, data.dy)
     }
   )
 

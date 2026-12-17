@@ -51,6 +51,7 @@ struct Index {
     removeUpdateStyleFunction: (id: string) => {}
   };
   @LocalStorageLink('xcomponentId') xcomponentId: string = '';
+  @LocalStorageLink('initBgColor') initBgColor: string = 'ffffffff';
 
   private initStyle: IStyleData = {
     backgroundColor: 'ffffffff',
@@ -61,6 +62,11 @@ struct Index {
   @State private opacity_: number = this.initStyle.opacity;
 
   aboutToAppear() {
+    this.initStyle = {
+      backgroundColor: this.initBgColor || 'ffffffff',
+      opacity: 1
+    };
+    this.backgroundColor_ = `#${this.initStyle.backgroundColor}`;
     // registerUpdateStyleFunction
     this.updateStyle.registerUpdateStyleFunction(this.xcomponentId, this.initStyle, (style: IStyleData) => {
       this.backgroundColor_ = `#${style.backgroundColor}`;

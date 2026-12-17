@@ -1,9 +1,9 @@
 <template>
   <div
     class="pin-toolbar-window-container"
-    :class="[isDarkTheme ? 'theme-dark' : 'theme-light', 'placement-' + placement, { 'is-opaque': !isFrosted, 'is-embedded': embedded }]"
+    :class="[isDarkTheme ? 'theme-dark' : 'theme-light', 'placement-' + placement, { 'is-opaque': !isFrosted, 'is-embedded': embedded, 'ohos-compact': isOhos && !embedded }]"
   >
-    <div class="pin-edit-floating-palette" @mousedown.stop="focusToolbar" @click.stop>
+    <div ref="paletteRef" class="pin-edit-floating-palette" @mousedown.stop="focusToolbar" @click.stop>
       <!-- Row 1: Primary Tools (Order and Icons 100% identical to Screen Capture) -->
       <div class="lark-primary-toolbar">
         <!-- Grip -->
@@ -516,7 +516,7 @@
 
     <!-- Custom Fast Lark Tooltip HUD -->
     <div
-      v-if="tooltipState.visible"
+      v-if="tooltipState.visible && !(isOhos && !embedded)"
       :class="['lark-tooltip-hud', { 'placement-below': tooltipState.isBelow }]"
       :style="{ left: `${tooltipState.x}px`, top: `${tooltipState.y}px` }"
     >
@@ -529,6 +529,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { isDarkThemeId } from '../../../common/theme'
+import { isOhos } from '@/util'
 
 const props = withDefaults(defineProps<{
   embedded?: boolean
@@ -895,6 +896,20 @@ watch(
 )
 
 let removeStateSub: (() => void) | null = null
+let paletteResizeObserver: ResizeObserver | null = null
+const paletteRef = ref<HTMLElement | null>(null)
+
+const syncOhosToolbarWindowSize = (): void => {
+  if (!isOhos || props.embedded || !paletteRef.value || !pinId.value) return
+  const rect = paletteRef.value.getBoundingClientRect()
+  if (rect.width > 0 && rect.height > 0) {
+    window.electron.ipcRenderer.send('mt::pin-toolbar-resize', {
+      pinId: pinId.value,
+      width: Math.ceil(rect.width),
+      height: Math.ceil(rect.height)
+    })
+  }
+}
 
 onMounted(() => {
   if (props.embedded) {
@@ -927,11 +942,23 @@ onMounted(() => {
   removeStateSub = window.electron.ipcRenderer.on('mt::pin-edit-state-sync', (_event, data: any) => {
     applySyncedState(data?.state || data)
   })
+
+  if (isOhos && paletteRef.value) {
+    paletteResizeObserver = new ResizeObserver(() => {
+      syncOhosToolbarWindowSize()
+    })
+    paletteResizeObserver.observe(paletteRef.value)
+    syncOhosToolbarWindowSize()
+  }
 })
 
 onUnmounted(() => {
   if (tooltipTimer) clearTimeout(tooltipTimer)
   if (removeStateSub) removeStateSub()
+  if (paletteResizeObserver) {
+    paletteResizeObserver.disconnect()
+    paletteResizeObserver = null
+  }
   window.removeEventListener('mousemove', onToolbarDragMove)
   window.removeEventListener('mouseup', onToolbarDragEnd, { capture: true })
 })
@@ -1531,6 +1558,48 @@ onUnmounted(() => {
   color: rgba(255, 255, 255, 0.95);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
   font-weight: 600;
+}
+
+.pin-toolbar-window-container.ohos-compact {
+  padding: 0;
+  overflow: visible;
+  align-items: flex-start;
+  background: transparent !important;
+}
+
+.pin-toolbar-window-container.ohos-compact .pin-edit-floating-palette {
+  filter: none;
+  gap: 0;
+  width: max-content;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.pin-toolbar-window-container.ohos-compact.theme-dark .pin-edit-floating-palette {
+  background: #252830;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.pin-toolbar-window-container.ohos-compact .lark-primary-toolbar,
+.pin-toolbar-window-container.ohos-compact .lark-sub-toolbar {
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: center;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.pin-toolbar-window-container.ohos-compact .lark-sub-toolbar {
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.pin-toolbar-window-container.ohos-compact.theme-dark .lark-sub-toolbar {
+  border-top-color: rgba(255, 255, 255, 0.12);
 }
 
 .pin-toolbar-window-container.is-embedded {

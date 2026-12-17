@@ -150,6 +150,9 @@ const bootstrapRenderer = (): void => {
   window.addEventListener('unhandledrejection', handleRendererError)
 
   const { debug, initialState, userDataPath, windowId, type } = parseUrlArgs()
+  if ((plat === 'ohos' || plat === 'openharmony') && type === 'pin-toolbar') {
+    document.documentElement.classList.add('ohos-transparent-window')
+  }
   // RendererPaths throws when userDataPath is missing; preserve that runtime check.
   const paths = new RendererPaths(userDataPath as string)
   const standalone = window.electron?.process?.env?.MARKTEXTPRO_STANDALONE === '1'

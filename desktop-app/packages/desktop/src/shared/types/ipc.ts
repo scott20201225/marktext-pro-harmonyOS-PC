@@ -537,6 +537,7 @@ export interface IpcSendChannels {
   'mt::pin-edit-state-sync': [payload: any]
   'mt::pin-toolbar-drag': [payload: { pinId: string; dx: number; dy: number }]
   'mt::pin-toolbar-focus': [pinId?: string]
+  'mt::pin-toolbar-resize': [payload: { pinId: string; width: number; height: number }]
   'mt::pin-window-focus': [pinId?: string]
   'mt::pin-window-close': [pinId?: string]
   'mt::pin-window-drag': [payload: { dx: number; dy: number; pinId?: string }]

@@ -40,8 +40,11 @@ import Want from '@ohos.app.ability.Want';
 
 import { AbilityManager } from '../common/AbilityManager';
 import { BaseAdapter } from '../common/BaseAdapter';
+import { BaseWindowAdapter } from '../common/BaseWindowAdapter';
+import { ConfigData, ContextType } from '../common/Constants';
 import { ContextAdapter } from './ContextAdapter';
 import { IStyleData, IUpdateStyle, WindowStyle } from '../common/WindowStyle';
+import JsBindingUtils from '../utils/JsBindingUtils';
 import LaunchHelper from '../utils/LaunchHelper';
 import LogMethod from '../common/LogDecorator';
 import LogUtil from '../utils/LogUtil';
@@ -59,6 +62,7 @@ export class AppWindowAdapter extends BaseAdapter {
   private ctxAdapter: ContextAdapter;
   private defaultBackgroundColor: string = '#00000000';
   private loginWindow: window.Window | null = null;
+  private subWindowIds: Set<string> = new Set();
 
   constructor(
     @inject(AbilityManager) abilityManager: AbilityManager,
@@ -81,8 +85,115 @@ export class AppWindowAdapter extends BaseAdapter {
     return this.abilityManager.getProxy(id)?.getWindow();
   }
 
-  @LogMethod
-  createWindow(param: NewWindowParam) {
+  private isSubWindowId(id: number): boolean {
+    const proxy = this.abilityManager.getProxy(id);
+    return !!proxy && this.subWindowIds.has(proxy.getWindowId());
+  }
+
+  private launchSubWindow(param: NewWindowParam): boolean {
+    const hostProxy = this.ctxAdapter.getActiveProxy();
+    if (!hostProxy) {
+      return false;
+    }
+    hostProxy.createSubWindow(param.window_id)
+      .then((windowClass: window.Window) => {
+        const subProxy = new BaseWindowAdapter(this.ctxAdapter);
+        subProxy.initialize(param.window_id, windowClass);
+        this.subWindowIds.add(param.window_id);
+        this.abilityManager.addProxy(subProxy);
+
+        try {
+          windowClass.setSubWindowModal(false);
+        } catch {}
+        try {
+          windowClass.setWindowDecorVisible(false);
+        } catch {}
+        try {
+          windowClass.setResizeByDragEnabled(false).catch(() => {});
+        } catch {}
+        try {
+          windowClass.setWindowTopmost(param.always_on_top).catch(() => {});
+        } catch {}
+
+        const nativeContext = JsBindingUtils.getNativeContext(ContextType.kMainProcess);
+        try {
+          windowClass.on('windowSizeChange', (size) => {
+            const prop = windowClass.getWindowProperties();
+            const windowBound: WindowBound = {
+              left: prop.windowRect.left,
+              top: prop.windowRect.top,
+              width: size.width,
+              height: size.height,
+            };
+            nativeContext.OnWindowSizeChange(param.window_id, windowBound);
+          });
+        } catch {}
+        try {
+          windowClass.on('windowRectChange', (option) => {
+            const rect = option.rect;
+            nativeContext.OnWindowRectChange(param.window_id, rect, option.reason.valueOf());
+          });
+        } catch {}
+        try {
+          windowClass.on('windowEvent', (type) => {
+            nativeContext.OnWindowEvent(param.window_id, type.valueOf());
+          });
+        } catch {}
+        try {
+          windowClass.on('windowVisibilityChange', (visible) => {
+            nativeContext.OnWindowVisibilityChange(param.window_id, visible);
+          });
+        } catch {}
+
+        windowClass.moveWindowToAsync(param.bounds.left, param.bounds.top).catch(() => {});
+        windowClass.resizeAsync(param.bounds.width, param.bounds.height).catch(() => {});
+
+        const para: Record<string, string | IUpdateStyle> = {
+          'xcomponentId': param.window_id,
+          'initBgColor': '00000000',
+          'updateStyle': {
+            'registerUpdateStyleFunction': WindowStyle.registerUpdateStyleFunction,
+            'removeUpdateStyleFunction': WindowStyle.removeUpdateStyleFunction
+          }
+        };
+        const storage: LocalStorage = new LocalStorage(para);
+        windowClass.loadContent('pages/Index', storage, (err: BusinessError) => {
+          if (err.code) {
+            LogUtil.error(TAG, 'Failed to load subWindow content: ' + JSON.stringify(err));
+            return;
+          }
+          try {
+            windowClass.setWindowBackgroundColor('#00000000');
+          } catch {}
+          try {
+            windowClass.setWindowShadowRadius(18.0);
+          } catch {}
+          try {
+            windowClass.setWindowCornerRadius(10.0).catch(() => {});
+          } catch {}
+          windowClass.showWindow().then(() => {
+            try {
+              windowClass.setWindowBackgroundColor('#00000000');
+            } catch {}
+            try {
+              windowClass.setWindowShadowRadius(18.0);
+            } catch {}
+            try {
+              windowClass.setWindowCornerRadius(10.0).catch(() => {});
+            } catch {}
+          }).catch((showErr: BusinessError) => {
+            LogUtil.error(TAG, 'Failed to show subWindow: ' + JSON.stringify(showErr));
+          });
+        });
+      })
+      .catch((err: BusinessError) => {
+        LogUtil.error(TAG, 'createSubWindow failed, falling back to StatelessAbility: ' + JSON.stringify(err));
+        this.launchAbilityWindow(param);
+      });
+    return true;
+  }
+
+  private launchAbilityWindow(param: NewWindowParam) {
     let abilityName: string = "EntryAbility";
     if (param.is_stateless) {
       abilityName = "StatelessAbility";
@@ -127,7 +238,34 @@ export class AppWindowAdapter extends BaseAdapter {
   }
 
   @LogMethod
+  createWindow(param: NewWindowParam) {
+    const shouldUseSubWindow =
+      param.hide_title_bar &&
+      !param.is_modal &&
+      !param.is_panel &&
+      param.bounds.height > 0 &&
+      param.bounds.height < 160;
+    if (shouldUseSubWindow && this.launchSubWindow(param)) {
+      return;
+    }
+    this.launchAbilityWindow(param);
+  }
+
+  @LogMethod
   closeWindow(id: number) {
+    if (this.isSubWindowId(id)) {
+      const proxy = this.abilityManager.getProxy(id);
+      const win = proxy?.getWindow();
+      if (proxy) {
+        this.subWindowIds.delete(proxy.getWindowId());
+      }
+      this.abilityManager.removeProxy(id);
+      win?.destroyWindow()
+        .catch((err: BusinessError) => {
+          LogUtil.error(TAG, 'Failed to destroy subWindow. Cause: ' + JSON.stringify(err));
+        });
+      return;
+    }
     let context = this.abilityManager.getProxy(id)?.getWindowContext() as common.UIAbilityContext;
     context?.terminateSelf()
       .catch((err: BusinessError) => {
@@ -213,6 +351,12 @@ export class AppWindowAdapter extends BaseAdapter {
 
   @LogMethod
   showWindow(id: number) {
+    if (this.isSubWindowId(id)) {
+      this.getWindow(id)?.showWindow().catch((err: BusinessError) => {
+        LogUtil.error(TAG, `subWindow showWindow fail, err: ${JSON.stringify(err)}`);
+      });
+      return;
+    }
     let context = this.abilityManager.getProxy(id)?.getWindowContext() as common.UIAbilityContext;
     context?.showAbility().then(() => {
       LogUtil.info(TAG, `showAbility success`);
@@ -223,6 +367,12 @@ export class AppWindowAdapter extends BaseAdapter {
 
   @LogMethod
   hideWindow(id: number) {
+    if (this.isSubWindowId(id)) {
+      this.getWindow(id)?.minimize().catch((err: BusinessError) => {
+        LogUtil.error(TAG, `subWindow hideWindow fail, err: ${JSON.stringify(err)}`);
+      });
+      return;
+    }
     let context = this.abilityManager.getProxy(id)?.getWindowContext() as common.UIAbilityContext;
     context?.hideAbility().then(() => {
       LogUtil.info(TAG, `hideAbility success`);
@@ -301,7 +451,31 @@ export class AppWindowAdapter extends BaseAdapter {
       return;
     }
 
+    const isSub = this.isSubWindowId(id);
     const windowProp = windowClass?.getWindowProperties();
+
+    if (isSub) {
+      const currRect = windowProp?.windowRect;
+      const needResize =
+        !currRect ||
+        Math.abs(currRect.width - bounds.width) > 1 ||
+        Math.abs(currRect.height - bounds.height) > 1;
+      windowClass.moveWindowToAsync(bounds.left, bounds.top)
+        .then(() => {
+          if (needResize) {
+            return windowClass?.resizeAsync(bounds.width, bounds.height).then(() => {
+              callback && callback();
+            });
+          }
+          callback && callback();
+          return;
+        })
+        .catch((err: BusinessError) => {
+          LogUtil.error(TAG, 'Failed to set subWindow bounds. Cause:' + JSON.stringify(err));
+          callback && callback();
+        });
+      return;
+    }
 
     // xComponent bounds need to add a border
     let leftBorder: number = hasFrame ? windowProp?.drawableRect.left || 0 : 0;
@@ -349,9 +523,10 @@ export class AppWindowAdapter extends BaseAdapter {
       return;
     }
 
+    const isSub = this.isSubWindowId(id);
     const windowProp = windowClass.getWindowProperties();
-    let xComBorder: number = windowProp?.drawableRect.left || 0;
-    let xComTop: number = windowProp?.drawableRect.top || 0;
+    let xComBorder: number = isSub ? 0 : (windowProp?.drawableRect.left || 0);
+    let xComTop: number = isSub ? 0 : (windowProp?.drawableRect.top || 0);
 
     try {
       let windowLimits: window.WindowLimits = {

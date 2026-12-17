@@ -15,6 +15,8 @@ export class PinWindowManager {
   private _winToPinId: Map<number, string> = new Map()
   private _ohosHostWins: Map<string, BrowserWindow> = new Map()
   private _toolbarWindows: Map<string, BrowserWindow> = new Map()
+  private _toolbarStates: Map<string, any> = new Map()
+  private _toolbarSizes: Map<string, { width: number; height: number }> = new Map()
 
   constructor() {
     if (isOsx) {
@@ -600,23 +602,64 @@ export class PinWindowManager {
     const pinBounds = bounds || pinWin.getBounds()
     if (!pinBounds) return
 
-    const [tbWidth, tbHeight] = tbWin.getSize()
+    const size = this._toolbarSizes.get(pinId)
+    const [rawW, rawH] = tbWin.getSize()
+    const tbWidth = size?.width || rawW
+    const tbHeight = size?.height || rawH
     const currentDisplay = screen.getDisplayMatching(pinBounds)
     const workArea = currentDisplay.workArea
 
     let posX = Math.round(pinBounds.x + (pinBounds.width - tbWidth) / 2)
     posX = Math.max(workArea.x + 10, Math.min(posX, workArea.x + workArea.width - tbWidth - 10))
 
-    let posY = Math.round(pinBounds.y + pinBounds.height + 2)
+    let posY = Math.round(pinBounds.y + pinBounds.height + 6)
     const isTop = posY + tbHeight > workArea.y + workArea.height
     if (isTop) {
-      posY = Math.round(pinBounds.y - tbHeight - 2)
+      posY = Math.round(pinBounds.y - tbHeight - 6)
     }
 
-    tbWin.setPosition(posX, posY)
+    tbWin.setBounds({ x: posX, y: posY, width: tbWidth, height: tbHeight })
     try {
       tbWin.webContents.send('mt::pin-toolbar-placement', isTop ? 'top' : 'bottom')
     } catch {}
+  }
+
+  public syncToolbarState(pinId: string, data: any): void {
+    this._toolbarStates.set(pinId, data)
+    const tbWin = this._toolbarWindows.get(pinId)
+    if (tbWin && !tbWin.isDestroyed()) {
+      tbWin.webContents.send('mt::pin-edit-state-sync', data)
+    }
+  }
+
+  public resizeToolbar(pinId: string, width: number, height: number): void {
+    const tbWin = this._toolbarWindows.get(pinId)
+    if (!tbWin || tbWin.isDestroyed()) return
+    const w = Math.max(200, Math.min(960, Math.round(width)))
+    const h = Math.max(36, Math.min(200, Math.round(height)))
+    const prev = this._toolbarSizes.get(pinId)
+    const [currW, currH] = prev ? [prev.width, prev.height] : tbWin.getSize()
+    if (Math.abs(currW - w) <= 1 && Math.abs(currH - h) <= 1) return
+    this._toolbarSizes.set(pinId, { width: w, height: h })
+    try {
+      tbWin.setMinimumSize(100, 36)
+      tbWin.setMaximumSize(1200, 320)
+    } catch {}
+    this.repositionToolbar(pinId)
+  }
+
+  public dragToolbar(pinId: string, dx: number, dy: number): void {
+    const tbWin = this._toolbarWindows.get(pinId)
+    if (!tbWin || tbWin.isDestroyed()) return
+    const [x, y] = tbWin.getPosition()
+    const size = this._toolbarSizes.get(pinId)
+    const [w, h] = size ? [size.width, size.height] : tbWin.getSize()
+    tbWin.setBounds({
+      x: Math.round(x + dx),
+      y: Math.round(y + dy),
+      width: w,
+      height: h
+    })
   }
 
   public openEditToolbar(
@@ -636,8 +679,10 @@ export class PinWindowManager {
         ? pinWin.getBounds()
         : { x: 200, y: 200, width: 400, height: 300 })
 
-    const tbWidth = 780
-    const tbHeight = 140
+    const ohos = isHarmonyOS()
+    const tbWidth = ohos ? 634 : 780
+    const tbHeight = ohos ? 44 : 140
+    this._toolbarSizes.set(pinId, { width: tbWidth, height: tbHeight })
 
     const currentDisplay = screen.getDisplayMatching(pinBounds)
     const workArea = currentDisplay.workArea
@@ -645,23 +690,25 @@ export class PinWindowManager {
     let posX = Math.round(pinBounds.x + (pinBounds.width - tbWidth) / 2)
     posX = Math.max(workArea.x + 10, Math.min(posX, workArea.x + workArea.width - tbWidth - 10))
 
-    let posY = Math.round(pinBounds.y + pinBounds.height + 2)
+    let posY = Math.round(pinBounds.y + pinBounds.height + 6)
     const isTop = posY + tbHeight > workArea.y + workArea.height
     if (isTop) {
-      posY = Math.round(pinBounds.y - tbHeight - 2)
+      posY = Math.round(pinBounds.y - tbHeight - 6)
     }
 
-    const ohos = isHarmonyOS()
     const isDark = nativeTheme.shouldUseDarkColors || nativeTheme.themeSource === 'dark'
+    const parentWin = ohos && pinWin && !pinWin.isDestroyed() ? pinWin : undefined
     const tbWin = new BrowserWindow({
       width: tbWidth,
       height: tbHeight,
       x: posX,
       y: posY,
+      parent: parentWin,
+      modal: false,
       type: isOsx ? 'panel' : undefined,
       frame: false,
-      transparent: !ohos,
-      resizable: ohos,
+      transparent: true,
+      resizable: false,
       movable: true,
       minimizable: false,
       maximizable: false,
@@ -669,9 +716,9 @@ export class PinWindowManager {
       fullscreen: false,
       fullscreenable: false,
       alwaysOnTop: true,
-      skipTaskbar: !ohos,
+      skipTaskbar: true,
       hasShadow: false,
-      backgroundColor: ohos ? (isDark ? '#1e222a' : '#ffffff') : '#00000000',
+      backgroundColor: '#00000000',
       show: ohos,
       webPreferences: {
         preload: path.join(__dirname, '../preload/index.js'),
@@ -681,7 +728,15 @@ export class PinWindowManager {
       }
     })
 
-    tbWin.setAlwaysOnTop(true, 'floating', 1)
+    if (!parentWin) {
+      tbWin.setAlwaysOnTop(true, 'floating', 1)
+    }
+    if (ohos) {
+      try {
+        tbWin.setMinimumSize(100, 36)
+        tbWin.setMaximumSize(1200, 320)
+      } catch {}
+    }
     if (isOsx) {
       tbWin.setVisibleOnAllWorkspaces(true, {
         visibleOnFullScreen: true,
@@ -705,6 +760,13 @@ export class PinWindowManager {
     } catch {}
     tbUrl.hash = `/pin-toolbar?pinId=${pinId}`
 
+    tbWin.webContents.once('did-finish-load', () => {
+      const cached = this._toolbarStates.get(pinId)
+      if (cached && !tbWin.isDestroyed()) {
+        tbWin.webContents.send('mt::pin-edit-state-sync', cached)
+      }
+    })
+
     tbWin.loadURL(tbUrl.toString())
     if (!ohos) {
       tbWin.show()
@@ -714,6 +776,8 @@ export class PinWindowManager {
 
     tbWin.on('closed', () => {
       this._toolbarWindows.delete(pinId)
+      this._toolbarStates.delete(pinId)
+      this._toolbarSizes.delete(pinId)
     })
 
     return tbWin
@@ -725,6 +789,8 @@ export class PinWindowManager {
       tbWin.destroy()
     }
     this._toolbarWindows.delete(pinId)
+    this._toolbarStates.delete(pinId)
+    this._toolbarSizes.delete(pinId)
   }
 
   public getPinWindow(pinId: string): BrowserWindow | undefined {

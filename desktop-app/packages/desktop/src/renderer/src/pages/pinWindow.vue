@@ -4,7 +4,7 @@
       'pin-window-container',
       isDarkTheme ? 'theme-dark' : 'theme-light',
       isOsx ? 'platform-mac' : 'platform-other',
-      { 'is-opaque': !isFrosted, 'is-embedded': embedded, 'ohos-inline-editing': isOhos && isEditing }
+      { 'is-opaque': !isFrosted, 'is-embedded': embedded }
     ]"
     :style="containerStyle"
     @mousedown="onMouseDown"
@@ -83,8 +83,8 @@
 
     <!-- Pinned Image View & Editing Toolbar -->
     <template v-if="payload?.type === 'image'">
-      <div :class="isOhos && isEditing ? 'ohos-edit-stage' : 'pin-image-stage-passthrough'">
-      <div class="pinned-image-view" :class="{ 'is-editing': isEditing }" :style="isOhos && isEditing ? ohosImageBoxStyle : undefined">
+      <div class="pin-image-stage-passthrough">
+      <div class="pinned-image-view" :class="{ 'is-editing': isEditing }">
         <img
           ref="pinnedImgRef"
           :src="getImageSrc(payload.content)"
@@ -152,23 +152,6 @@
       </div>
       </div>
 
-      <div
-        v-if="isOhos && isEditing && !embedded"
-        class="pin-inline-toolbar-dock"
-        @mousedown.stop
-        @mouseup.stop
-        @click.stop
-        @wheel.stop
-      >
-        <PinToolbar
-          embedded
-          :external-state="inlineToolbarState"
-          :is-dark="isDarkTheme"
-          :frosted="isFrosted"
-          @action="onInlineToolbarAction"
-        />
-      </div>
-
     </template>
 
     <!-- Pinned Text / Code Card View -->
@@ -223,7 +206,6 @@ import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import type { PinWindowPayload } from '@shared/types/clipboard'
 import { isDarkThemeId } from '../../../common/theme'
 import { isOhos } from '@/util'
-import PinToolbar from './pinToolbar.vue'
 
 const props = withDefaults(defineProps<{
   embedded?: boolean
@@ -1760,18 +1742,6 @@ const undo = (): void => {
   }
 }
 
-const inlineToolbarState = ref<Record<string, any> | null>(null)
-const preEditBounds = ref<{ x: number; y: number; width: number; height: number } | null>(null)
-const preEditImageSize = ref<{ width: number; height: number } | null>(null)
-
-const ohosImageBoxStyle = computed(() => {
-  if (!isOhos || !isEditing.value || !preEditImageSize.value) return undefined
-  return {
-    width: `${preEditImageSize.value.width}px`,
-    height: `${preEditImageSize.value.height}px`
-  }
-})
-
 const buildToolbarState = (): Record<string, any> => ({
   activeTool: activeTool.value,
   activeColor: activeColor.value,
@@ -1793,19 +1763,10 @@ const buildToolbarState = (): Record<string, any> => ({
 const syncToolbarState = (): void => {
   if (!isEditing.value) return
   const state = buildToolbarState()
-  if (isOhos) {
-    inlineToolbarState.value = state
-    return
-  }
   window.electron.ipcRenderer.send('mt::pin-edit-state-sync', {
     pinId: pinId.value,
     state
   })
-}
-
-const onInlineToolbarAction = (data: { action: string; [key: string]: any }): void => {
-  if (!data?.action) return
-  handleToolbarAction(data.action, data)
 }
 
 const handleToolbarAction = (action: string, actPayload?: any): void => {
@@ -1878,59 +1839,10 @@ const handleToolbarAction = (action: string, actPayload?: any): void => {
   syncToolbarState()
 }
 
-const restoreOhosPreEditBounds = (): void => {
-  if (!isOhos || !preEditBounds.value) return
-  const restored = { ...preEditBounds.value }
-  preEditBounds.value = null
-  preEditImageSize.value = null
-  window.electron.ipcRenderer.send('mt::pin-window-resize', {
-    bounds: restored,
-    pinId: pinId.value
-  })
-}
-
 const toggleEditMode = async (): Promise<void> => {
   if (isEditing.value) {
     cancelEdit()
   } else {
-    if (isOhos && !props.embedded) {
-      let currentBounds: { x: number; y: number; width: number; height: number } | null = null
-      try {
-        currentBounds = await window.electron.ipcRenderer.invoke('mt::pin-window-get-bounds', pinId.value)
-      } catch {}
-      if (!currentBounds) {
-        currentBounds = {
-          x: window.screenX,
-          y: window.screenY,
-          width: window.outerWidth || window.innerWidth,
-          height: window.outerHeight || window.innerHeight
-        }
-      }
-      preEditBounds.value = { ...currentBounds }
-      const dockHeight = 106
-      const availW = Math.max(360, (window.screen?.availWidth || 1280) - 32)
-      const availH = Math.max(260, (window.screen?.availHeight || 800) - 32)
-      const maxStageW = Math.max(320, availW)
-      const maxStageH = Math.max(120, availH - dockHeight)
-      const scale = Math.min(
-        1,
-        maxStageW / Math.max(1, currentBounds.width),
-        maxStageH / Math.max(1, currentBounds.height)
-      )
-      const stageW = Math.max(60, Math.round(currentBounds.width * scale))
-      const stageH = Math.max(60, Math.round(currentBounds.height * scale))
-      preEditImageSize.value = { width: stageW, height: stageH }
-      const editW = Math.min(availW, Math.max(stageW, 650))
-      const editH = stageH + dockHeight
-      const centerX = currentBounds.x + currentBounds.width / 2
-      const editX = Math.max(16, Math.min(Math.round(centerX - editW / 2), availW + 16 - editW))
-      const editY = Math.max(16, Math.min(currentBounds.y, availH + 16 - editH))
-      window.electron.ipcRenderer.send('mt::pin-window-resize', {
-        bounds: { x: editX, y: editY, width: editW, height: editH },
-        pinId: pinId.value
-      })
-    }
-
     isEditing.value = true
     activeTool.value = 'none'
     annotations.value = []
@@ -1938,15 +1850,6 @@ const toggleEditMode = async (): Promise<void> => {
     historyStack.value = []
     isWatermarkActive.value = false
     watermarkText.value = ''
-
-    if (isOhos) {
-      await new Promise((resolve) => setTimeout(resolve, 180))
-      await nextTick()
-      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)))
-      initEditCanvas()
-      syncToolbarState()
-      return
-    }
 
     nextTick(() => {
       initEditCanvas()
@@ -2044,10 +1947,7 @@ const confirmEdit = async (): Promise<void> => {
   } catch {}
 
   isEditing.value = false
-  if (!isOhos) {
-    window.electron.ipcRenderer.send('mt::pin-edit-toolbar-close', pinId.value)
-  }
-  restoreOhosPreEditBounds()
+  window.electron.ipcRenderer.send('mt::pin-edit-toolbar-close', pinId.value)
   if (imgResizeObserver) {
     imgResizeObserver.disconnect()
     imgResizeObserver = null
@@ -2065,10 +1965,7 @@ const cancelEdit = (): void => {
   isWatermarkActive.value = false
   watermarkText.value = ''
 
-  if (!isOhos) {
-    window.electron.ipcRenderer.send('mt::pin-edit-toolbar-close', pinId.value)
-  }
-  restoreOhosPreEditBounds()
+  window.electron.ipcRenderer.send('mt::pin-edit-toolbar-close', pinId.value)
   if (imgResizeObserver) {
     imgResizeObserver.disconnect()
     imgResizeObserver = null
@@ -2681,57 +2578,11 @@ onUnmounted(() => {
   box-sizing: border-box;
 }
 
-.pin-window-container.ohos-inline-editing {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.pin-window-container.ohos-inline-editing.theme-dark {
-  background: #1e222a;
-}
-
-.pin-window-container.ohos-inline-editing.theme-light {
-  background: #f4f6f9;
-}
-
 .pin-image-stage-passthrough {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-.ohos-edit-stage {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  position: relative;
-}
-
-.ohos-inline-editing .pinned-image-view {
-  position: relative;
-  top: auto;
-  left: auto;
-  right: auto;
-  bottom: auto;
-  flex-shrink: 0;
-}
-
-.pin-inline-toolbar-dock {
-  width: 100%;
-  height: 106px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 6px 8px 6px;
-  box-sizing: border-box;
-  cursor: default;
 }
 
 .pin-window-container.is-embedded {
