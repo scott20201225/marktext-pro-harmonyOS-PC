@@ -1,16 +1,15 @@
 # MarkTextPro 鸿蒙 PC 版
 
-[English](./README.md) | 简体中文
+[English](./README.md) | **简体中文**
 
-**MarkTextPro HarmonyOS PC** 是面向纯血鸿蒙 PC / 2in1 设备的 MarkTextPro 客户端版本，基于 `openharmony-sig/electron` 适配构建并打包为 `.hap` 应用。
+**MarkTextPro 鸿蒙 PC 版** 是面向纯血鸿蒙 PC / 2in1 设备的 **本地优先开放目录 Markdown 编辑器与工作台**（基于 `openharmony-sig/electron` 构建为 `.hap` 应用），以真实目录树、代码库与外部独立文件的 Markdown 编辑为核心，并内置多种离线补充工作台能力。
 
 ## 核心功能
 
-- Markdown 所见即所得编辑与源码模式
-- 内置 Draw.io 流程图、思维导图、PDF 阅读器与 KeePass（`.kdbx`）密码库
-- 内置 SSH / SFTP 终端
-- 集成 GitHub Desktop 仓库管理与代码同步
-- 支持剪贴板历史、截屏贴图与局域网跨设备传输（LAN Share / MarkShare）
+- **核心能力**：开放目录 **Markdown** 编辑（所见即所得与源码模式、LaTeX 公式、Mermaid、Callouts、增强表格与独立文件直开）
+- **补充文档与建模扩展**：内置 Draw.io、MindMap 思维导图、PDF 阅读批注与 KeePass（`.kdbx`）加密密码库
+- **补充研发与运维工具**：内置密钥库关联 SSH / SFTP 终端与 GitHub Desktop 仓库管理工作流
+- **补充效率套件**：支持鸿蒙 PC 剪贴板历史、截屏贴图与局域网跨设备传输（LAN Share / MarkShare）
 
 ## 下载与安装
 
@@ -39,4 +38,4 @@ hvigorw assembleHap --mode module -p module=electron@default,web_engine@default 
 ## GitHub Actions Secrets 说明
 
 - `DESKTOP_OAUTH_CLIENT_ID` / `DESKTOP_OAUTH_CLIENT_SECRET`：CI 构建期间注入 GitHub Desktop 模块的 OAuth 凭证。
-- 可选自动签名 Secrets：`SIGNING_CERT`、 `SIGNING_PROFILE`、 `SIGNING_KEY`（分别为 `.cer`、`.p7b`、`.p12` 的 Base64 内容）及 `KEY_ALIAS`、`KEY_PASSWORD`、`KEYSTORE_PASSWORD`。
+- 可选自动签名 Secrets：`SIGNING_CERT`、`SIGNING_PROFILE`、`SIGNING_KEY`（分别为 `.cer`、`.p7b`、`.p12` 的 Base64 内容）及 `KEY_ALIAS`、`KEY_PASSWORD`、`KEYSTORE_PASSWORD`。

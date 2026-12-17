@@ -1,23 +1,22 @@
 # MarkTextPro for HarmonyOS PC
 
-English | [简体中文](./README-CN.md)
+**English** | [简体中文](./README-CN.md)
 
-**MarkTextPro HarmonyOS PC** is the native HarmonyOS PC / 2in1 edition of MarkTextPro, built on top of `openharmony-sig/electron` and bundled as a HarmonyOS `.hap` application.
+**MarkTextPro for HarmonyOS PC** is a **local-first open-filesystem Markdown editor &amp; workbench** tailored for HarmonyOS PC / 2in1 devices (built on `openharmony-sig/electron` and packaged as a `.hap` app), centered on Markdown editing across real folders, repositories, and standalone files with complementary offline tools built in.
 
 ## Features
 
-- Markdown WYSIWYG & Source Mode editing
-- Embedded Draw.io, MindMap, PDF, and KeePass (`.kdbx`) viewers/editors
-- Built-in SSH / SFTP terminal
-- Integrated GitHub Desktop workflow
-- HarmonyOS PC clipboard history, in-app capture & pin window, and LAN / MarkShare cross-device transfer
+- **Primary**: Open-filesystem **Markdown** editor (WYSIWYG &amp; Source Mode, LaTeX math, Mermaid, Callouts, enhanced tables &amp; standalone file support)
+- **Complementary Document Extensions**: Embedded Draw.io, MindMap, PDF annotator, and KeePass (`.kdbx`) encrypted vault
+- **Complementary Dev &amp; Ops Tools**: Vault-backed SSH / SFTP terminal and integrated GitHub Desktop workflow
+- **Complementary Efficiency Tools**: HarmonyOS PC clipboard history, in-app capture &amp; pin window, and LAN / MarkShare cross-device transfer
 
-## Releases & Installation
+## Releases &amp; Installation
 
 Download the latest `.hap` package from [GitHub Releases](https://github.com/scott20201225/marktext-pro-harmonyOS-PC/releases).
 
 - **Emulator**: Install unsigned or signed `.hap` via `hdc install -r MarkTextPro-<version>-harmonyos-arm64-unsigned.hap`.
-- **Real HarmonyOS PC**: Sign the `.hap` with your Huawei Developer debug/release certificate & device UDID provisioning profile (or configure signing secrets in GitHub Actions), then install via `hdc install -r MarkTextPro-<version>-harmonyos-arm64-signed.hap`.
+- **Real HarmonyOS PC**: Sign the `.hap` with your Huawei Developer debug/release certificate &amp; device UDID provisioning profile (or configure signing secrets in GitHub Actions), then install via `hdc install -r MarkTextPro-<version>-harmonyos-arm64-signed.hap`.
 
 ## Local Build
 
