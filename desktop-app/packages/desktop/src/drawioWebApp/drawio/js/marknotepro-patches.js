@@ -138,9 +138,14 @@
 		// the MarkNotePro palette; the regular dark-mode flag still controls its
 		// dark-specific icons, grid behaviour and dialog variants.
 		var colorSchemeValue = isDark ? 'dark' : 'light';
+		var rootBgCss = currentFrosted ? 'transparent' : pageBgHex;
+		var diagramGpuCss = currentFrosted
+			? '.geDiagramContainer svg{transform:translateZ(0);-webkit-transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform;}'
+			: '';
 		style.textContent =
 			':root,html,body,body.geEditor{color-scheme:' + colorSchemeValue + ' !important;}' +
-			'html,body,body.geEditor{background:transparent !important;}' +
+			'html,body,body.geEditor{background:' + rootBgCss + ' !important;}' +
+			diagramGpuCss +
 			':root{' +
 			'--inactive-color:' + panelCss + ';--dark-inactive-color:' + panelCss + ';' +
 			'--ge-panel-color:' + panelCss + ';--ge-dark-panel-color:' + panelCss + ';' +

@@ -15,6 +15,7 @@ import {
 import type { MindMapConfiguration } from '../../shared/types/ipc'
 import type { MindMapStructure } from '../../shared/types/files'
 import { getMindMapThemeInfo } from '../../common/mindmapTheme'
+import { resolveEmbeddedViewBackgroundColor } from '../../common/theme'
 import { t } from '../i18n'
 
 const MINDMAP_EXTENSION = '.smm'
@@ -171,10 +172,28 @@ const detachView = (win: BrowserWindow, view: WebContentsView): void => {
   }
 }
 
+const syncMindMapViewBackground = (
+  view: WebContentsView,
+  configuration?: MindMapConfiguration
+): void => {
+  const themeInfo = getMindMapThemeInfo(configuration?.theme)
+  const bg = resolveEmbeddedViewBackgroundColor({
+    frostedGlass: configuration?.frostedGlass === true,
+    backgroundColor: configuration?.backgroundColor || themeInfo.backgroundColor,
+    theme: configuration?.theme,
+    isDark: typeof configuration?.dark === 'boolean' ? configuration.dark : themeInfo.isDark
+  })
+  try {
+    view.setBackgroundColor(bg)
+  } catch (e) {
+    log.warn('设置 WebContentsView 背景色失败:', e)
+  }
+}
+
 const createDocumentEntry = (
   win: BrowserWindow,
   filePath: string,
-  _configuration?: MindMapConfiguration
+  configuration?: MindMapConfiguration
 ): MindMapDocumentEntry => {
   const windowEntry = getOrCreateWindowEntry(win)
 
@@ -189,11 +208,11 @@ const createDocumentEntry = (
           preload: path.join(__dirname, '../preload/index.js')
         }
       })
+  syncMindMapViewBackground(view, configuration ?? windowEntry.configuration)
   try {
-    view.setBackgroundColor('#00000000')
     view.setBorderRadius(VIEW_BORDER_RADIUS)
   } catch (e) {
-    log.warn('设置 WebContentsView 初始背景色失败:', e)
+    log.warn('设置 WebContentsView 初始圆角失败:', e)
   }
   const entry: MindMapDocumentEntry = { view, filePath, loaded: false }
   windowEntry.documents.set(filePath, entry)
@@ -282,9 +301,7 @@ export const showMindMapView = (win: BrowserWindow, bounds: Rectangle): void => 
   windowEntry.lastBounds = bounds
   const entry = getActiveDocument(win)
   if (!entry) return
-  try {
-    entry.view.setBackgroundColor('#00000000')
-  } catch {}
+  syncMindMapViewBackground(entry.view, windowEntry.configuration)
   windowEntry.visible = true
   for (const document of windowEntry.documents.values()) {
     if (document !== entry) {
@@ -406,9 +423,7 @@ export const openMindMapFile = async (
       return
     }
   } else {
-    try {
-      entry.view.setBackgroundColor('#00000000')
-    } catch {}
+    syncMindMapViewBackground(entry.view, windowEntry.configuration)
   }
 
   windowEntry.activePath = filePath
@@ -542,9 +557,7 @@ export const configureMindMap = (win: BrowserWindow, configuration: MindMapConfi
       : themeInfo.isDark
 
   for (const doc of windowEntry.documents.values()) {
-    try {
-      doc.view.setBackgroundColor('#00000000')
-    } catch {}
+    syncMindMapViewBackground(doc.view, windowEntry.configuration)
     if (!doc.view.webContents.isDestroyed()) {
       doc.view.webContents.send('mt::mindmap::set-theme', {
         isDark,
