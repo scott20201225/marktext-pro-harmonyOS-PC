@@ -4,7 +4,7 @@ import fsPromises from 'fs/promises'
 import { exec } from 'child_process'
 import dayjs from 'dayjs'
 import log from 'electron-log'
-import { app, BrowserWindow, clipboard, dialog, nativeTheme, ipcMain } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, nativeTheme, shell, ipcMain } from 'electron'
 import type { BrowserWindowConstructorOptions } from 'electron'
 import { isChildOfDirectory } from 'common/filesystem/paths'
 import { DEFAULT_LANGUAGE, isLanguageSupported } from 'common/i18n'
@@ -14,6 +14,7 @@ import { isLinux, isOsx, isWindows } from '../config'
 import { isHarmonyOS } from '../../ohos/ohosWebViewShim'
 import parseArgs from '../cli/parser'
 import { normalizeAndResolvePath } from '../filesystem'
+import { normalizeIpcPath } from '../ipc/fs'
 import { normalizeMarkdownPath } from '../filesystem/markdown'
 import { registerKeyboardListeners } from '../keyboard'
 import { registerGlobalShortcuts } from '../keyboard/globalShortcuts'
@@ -32,6 +33,7 @@ import { isPdfFile } from '../pdf'
 import { zoomIn, zoomOut } from '../windows/utils'
 import { setLanguage } from '../i18n'
 import { getClipboardService } from '../clipboard'
+import { withSuspendedWatchersForPath } from '../filesystem/watcher'
 import { getNativeThemeSource, isDarkApplicationTheme } from './nativeTheme'
 import type Accessor from './accessor'
 import type WindowManager from './windowManager'
@@ -975,7 +977,15 @@ class App {
     })
 
     ipcMain.handle('mt::fs-trash-item', async (_event, fullPath: string) => {
-      return fsPromises.rm(fullPath, { recursive: true, force: true })
+      const targetPath = normalizeIpcPath(fullPath)
+      return withSuspendedWatchersForPath(targetPath, async () => {
+        try {
+          await shell.trashItem(targetPath)
+        } catch (err) {
+          log.warn('[fs-trash-item] shell.trashItem failed, falling back to fsPromises.rm:', err)
+          await fsPromises.rm(targetPath, { recursive: true, force: true })
+        }
+      })
     })
   }
 }

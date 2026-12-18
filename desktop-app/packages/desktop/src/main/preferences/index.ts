@@ -3,7 +3,7 @@ import path from 'path'
 import Store, { type Schema } from 'electron-store'
 import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
 import log from 'electron-log'
-import { isWindows } from '../config'
+import { isOsx, isWindows } from '../config'
 import { hasSameKeys } from '../utils'
 import { onInternalChannel } from '../utils/internalIpc'
 import { setWindowZoomFactor } from '../windows/utils'
@@ -100,6 +100,10 @@ class Preference extends TypedEmitter<PreferenceEvents> {
     }
 
     // I don't know why `this.store.size` is 3 when first load, so I just check file existed.
+    if (!isOsx) {
+      defaultSettings.frostedGlass = false
+    }
+
     if (!this.hasPreferencesFile) {
       this.store.set(defaultSettings)
     } else {
@@ -135,6 +139,11 @@ class Preference extends TypedEmitter<PreferenceEvents> {
         userSetting.darkModeTheme = normalizedDarkTheme
         normalizedExistingValues = true
       }
+      if (!isOsx && userSetting.frostedGlass !== false) {
+        userSetting.frostedGlass = false
+        normalizedExistingValues = true
+      }
+
       // Migrate legacy per-editor frosted setting to the unified global frostedGlass key.
       if (
         typeof userSetting.editorFrostedGlass === 'boolean' &&
@@ -190,12 +199,18 @@ class Preference extends TypedEmitter<PreferenceEvents> {
     if (isWindows) {
       preferences.titleBarStyle = 'native'
     }
+    if (!isOsx) {
+      preferences.frostedGlass = false
+    }
     return preferences
   }
 
   setItem(key: string, value: unknown): void {
     if (key === 'editorFrostedGlass') {
       key = 'frostedGlass'
+    }
+    if (key === 'frostedGlass' && !isOsx) {
+      value = false
     }
     if (key === 'language') {
       value = this._normalizeLanguage(value)

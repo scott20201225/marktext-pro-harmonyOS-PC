@@ -1074,6 +1074,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import type { ScreenCaptureDisplayInfo } from '@shared/types/clipboard'
 import { isDarkThemeId } from '../../../common/theme'
+import { isOsx } from '@/util'
 
 const props = withDefaults(defineProps<{
   embedded?: boolean
@@ -1637,7 +1638,7 @@ const toolbarRef = ref<HTMLDivElement | null>(null)
 
 // Theme adaptation for MarkNotePro
 const isDarkTheme = ref(false)
-const isFrosted = ref(true)
+const isFrosted = ref(false)
 
 const detectTheme = (): void => {
   const urlTheme = new URLSearchParams(window.location.search).get('theme')
@@ -4268,9 +4269,9 @@ onMounted(async () => {
           currentLang.value = prefs.language
         }
         if (typeof prefs.frostedGlass === 'boolean') {
-          isFrosted.value = prefs.frostedGlass
+          isFrosted.value = isOsx && prefs.frostedGlass
         } else if (typeof prefs.editorFrostedGlass === 'boolean') {
-          isFrosted.value = prefs.editorFrostedGlass
+          isFrosted.value = isOsx && prefs.editorFrostedGlass
         }
       }
     })

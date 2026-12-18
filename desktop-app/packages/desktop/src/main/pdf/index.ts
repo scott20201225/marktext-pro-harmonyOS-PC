@@ -282,7 +282,7 @@ const ensureViewLoaded = async (
       theme: config.theme,
       colors: config.colors,
       language: config.language,
-      frostedGlass: config.frostedGlass !== false
+      frostedGlass: config.frostedGlass === true
     })
     return
   }
@@ -309,7 +309,7 @@ const ensureViewLoaded = async (
   viewerUrl.searchParams.set('dark', config.dark ? '1' : '0')
   viewerUrl.searchParams.set('theme', config.theme || 'light')
   viewerUrl.searchParams.set('colors', JSON.stringify(config.colors || {}))
-  viewerUrl.searchParams.set('frosted', config.frostedGlass !== false ? '1' : '0')
+  viewerUrl.searchParams.set('frosted', config.frostedGlass === true ? '1' : '0')
   viewerUrl.hash = `locale=${encodeURIComponent(lang)}`
 
   entry.view.webContents.once('did-finish-load', () => {
@@ -318,7 +318,7 @@ const ensureViewLoaded = async (
       theme: config.theme,
       colors: config.colors,
       language: lang,
-      frostedGlass: config.frostedGlass !== false
+      frostedGlass: config.frostedGlass === true
     })
   })
 
@@ -618,7 +618,7 @@ export const initPdfIpc = (): void => {
           theme: windowEntry.configuration.theme,
           colors: windowEntry.configuration.colors,
           language: windowEntry.configuration.language,
-          frostedGlass: windowEntry.configuration.frostedGlass !== false
+          frostedGlass: windowEntry.configuration.frostedGlass === true
         })
       }
     }
@@ -705,7 +705,7 @@ export const initPdfIpc = (): void => {
         theme: config.theme,
         colors: config.colors,
         language: config.language,
-        frostedGlass: config.frostedGlass !== false
+        frostedGlass: config.frostedGlass === true
       })
     }
   })

@@ -82,7 +82,7 @@ function syncWebglRenderer(): void {
   if (!term) return
   const plat = String(window.electron?.process?.platform || '')
   const isOhos = plat === 'ohos' || plat === 'openharmony'
-  const frosted = preferencesStore.frostedGlass !== false
+  const frosted = preferencesStore.frostedGlass === true
   if (isOhos || frosted) {
     if (webglAddon) {
       webglAddon.dispose()
@@ -142,7 +142,7 @@ function resolveActiveTerminalTheme() {
 }
 
 function applyTheme(): void {
-  const frosted = preferencesStore.frostedGlass !== false
+  const frosted = preferencesStore.frostedGlass === true
   const themeColors = resolveActiveTerminalTheme()
 
   syncWebglRenderer()
@@ -196,7 +196,7 @@ function fitAndSyncSize(forceResize = false): void {
 function initTerminal(): void {
   if (!xtermRef.value) return
 
-  const initialFrosted = preferencesStore.frostedGlass !== false
+  const initialFrosted = preferencesStore.frostedGlass === true
   const initialTheme = resolveActiveTerminalTheme()
   if (containerRef.value) {
     containerRef.value.style.backgroundColor = initialFrosted ? 'transparent' : initialTheme.background

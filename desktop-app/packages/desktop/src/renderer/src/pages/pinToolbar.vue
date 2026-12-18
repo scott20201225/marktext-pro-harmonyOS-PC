@@ -529,6 +529,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { isDarkThemeId } from '../../../common/theme'
+import { isOsx } from '@/util'
 import { isOhos } from '@/util'
 
 const props = withDefaults(defineProps<{
@@ -554,7 +555,7 @@ const placement = ref<'top' | 'bottom'>(
 )
 
 const isDarkTheme = ref(false)
-const isFrosted = ref(true)
+const isFrosted = ref(false)
 
 const detectTheme = (): void => {
   const urlTheme = new URLSearchParams(window.location.search).get('theme')
@@ -928,9 +929,9 @@ onMounted(() => {
         isDarkTheme.value = isDarkThemeId(prefs.theme)
       }
       if (typeof prefs?.frostedGlass === 'boolean') {
-        isFrosted.value = prefs.frostedGlass
+        isFrosted.value = isOsx && prefs.frostedGlass
       } else if (typeof prefs?.editorFrostedGlass === 'boolean') {
-        isFrosted.value = prefs.editorFrostedGlass
+        isFrosted.value = isOsx && prefs.editorFrostedGlass
       }
     })
   } catch {}
