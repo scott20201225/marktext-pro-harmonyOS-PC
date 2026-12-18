@@ -1,18 +1,27 @@
 # Changelog
 
-## [1.4.3] - 2026-12-18
+## [1.4.4] - 2026-12-18
+
+### 🔒 安全加固与隐私增强 / Security & Privacy Hardening
+
+- **LAN Share 局域网分享安全与自动关闭 / LAN Share Security & Timed Auto-Close**:
+  - 修复局域网分享路径穿越、Markdown/HTML 预览 XSS 净化与多端路径冲突处理校验，新增同 IP 暴力破解限流锁定；
+  - LAN Share 访问密码改为仅内存驻留（重启后需重新设置），强制启用最长 60 分钟自动关闭限制（支持随时调整关闭倒计时）。
+- **KDBX 密钥通过 MarkShare 加密分享 / KDBX MarkShare .kdbxe Sharing**:
+  - 传输层保持端到端 `X25519 + AES-256-GCM` 自动加密并取消所有 MarkShare 6 位确认码；去除发送方开启被发现限制；
+  - 发送方纯内存在 RAM 中生成 `.kdbxe`（零落盘临时文件），自动生成 16 位最强随机提取密钥（明文单次展示、支持复制与动态两步复制确认），分享文件名默认取首条选中密钥名称且支持实时非法字符校验；
+  - 接收方默认保存至工作区 `Kdbxes` 目录（MarkNotePro 为 `GROUP_Dump/AREA_Kdbxes`，MarkTextPro 为 `Dump/Kdbxes`），支持修改保存文件名与重名冲突策略；
+  - 工作区侧边栏正式识别 `.kdbxe` 文件与点击引导；KDBX 导入优先打开 `Kdbxes` 目录，导入成功后弹窗询问是否清理临时 `.kdbxe` 文件；修复 KDBX 解锁后自动锁定定时器。
 
 ### 🐛 修复与性能优化 / Fixes & Performance Improvements
 
-- **鸿蒙渲染稳定性与贴图/剪贴板交互修复 / HarmonyOS Rendering & Pin/Clipboard Fixes**:
-  - 恢复渲染进程路由同步加载，解决鸿蒙端冷启动渲染失败/白屏问题；
-  - 贴图二次编辑工具条使用无边框子窗体展示并修复 `Ctrl+Shift+3` 剪贴板历史快捷键在焦点切换与截图状态下的可靠性；
-  - 鸿蒙端强制关闭毛玻璃并隐藏毛玻璃开关按钮，提升界面响应与滚动流畅度。
 - **工作区文件/文件夹操作与刷新完善 / Workspace File Lifecycle & Manual Refresh**:
-  - 修复文件夹重命名与删除冲突并在删除目录后关闭对应已打开标签页，重命名/新建期间隔离 MarkShare 拖拽浮窗；
-  - 标题栏排序按钮旁新增「刷新工作区」按钮与目录新增子树扫描，支持快速重载外部复制/恢复的文件。
-- **主线程与截图标注性能提升 / Main Thread & Capture Optimizations**:
-  - 异步化编辑器缓冲写入与日志输出、按需启停 KDBX 锁屏轮询定时器，并优化截图标注绘制与马赛克计算流畅度。
+  - 修复 Windows / Linux / macOS 下文件夹重命名与删除失败问题（操作期间挂起受影响目录监听器），删除文件夹后自动关闭对应已打开标签页；
+  - 禁止在侧边栏重命名/新建输入状态触发 MarkShare 拖拽浮窗，并在标题栏排序旁新增「刷新工作区」按钮与目录子树扫描。
+- **卡顿、截图标注与毛玻璃优化 / Responsiveness, Capture & Frosted Glass**:
+  - 异步化主进程编辑器缓冲持久化、日志写入与快捷键进程检查，按需启停 KDBX 1 秒锁屏轮询定时器；
+  - 优化 Windows / Linux 截图标注预热窗口复用、原地 `Uint32Array` 位图转换与延迟马赛克计算，消除 ~2 秒截图延迟与闪烁；
+  - Windows / Linux / 鸿蒙强制关闭毛玻璃并隐藏开关（仅保留 macOS 可用），恢复渲染进程路由同步加载。
 
 ## [1.4.2] - 2026-12-17
 
