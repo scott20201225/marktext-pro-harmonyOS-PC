@@ -10,22 +10,9 @@ import type {
   MarkShareOsType
 } from '../../shared/types/markShare'
 
-import {
-  MARKSHARE_PROTOCOL_VERSION,
-  generateEphemeralX25519KeyPair
-} from './markShareProtocol'
-import {
-  QEMU_NAT_HOST_IP,
-  httpJsonPost,
-  isQemuNatEnvironment,
-  probeTcpPort
-} from '../utils/natBridge'
-
 const MARKSHARE_DISCOVERY_PORT = 45679
 const HEARTBEAT_INTERVAL_MS = 4000
 const PEER_EXPIRE_TIMEOUT_MS = 14000
-const NAT_HOST_PROBE_PORTS = [9528, 9628]
-const NAT_HOST_INFO_REFRESH_MS = 30000
 
 interface MarkShareBeaconMessage {
   protocol: 'markshare-v1'
@@ -191,19 +178,47 @@ export function makeMarkSharePeerKey(deviceId: string, appType: MarkShareAppType
   return `${deviceId}:${appType}`
 }
 
+const VIRTUAL_IFACE_NAME_RE =
+  /^(?:utun|tun|tap|ppp|ipsec|wg|tailscale|zt|zero|bridge|docker|br-|veth|virbr|vmnet|vboxnet|lo|awdl|llw)/i
+const VIRTUAL_DESC_NAME_RE = /(?:virtual|vmware|vbox|hyper-v|wsl|vethernet|loopback|tunnel|wireguard|tailscale|zerotier|clash|mihomo|sing-box)/i
+
+function lanIpPriority(ifaceName: string, address: string): number {
+  const isVirtualIface = VIRTUAL_IFACE_NAME_RE.test(ifaceName) || VIRTUAL_DESC_NAME_RE.test(ifaceName)
+  const isLinkLocal = address.startsWith('169.254.')
+  const isBenchmarkTun = /^198\.1[89]\./.test(address)
+  const is192 = address.startsWith('192.168.')
+  const is172 = /^172\.(1[6-9]|2\d|3[01])\./.test(address)
+  const is10 = address.startsWith('10.')
+
+  if (isBenchmarkTun || isLinkLocal) return 90
+  if (!isVirtualIface && is192) return 0
+  if (!isVirtualIface && is172) return 1
+  if (!isVirtualIface && is10) return 2
+  if (!isVirtualIface) return 5
+  if (is192) return 20
+  if (is172) return 21
+  if (is10) return 22
+  return 50
+}
+
 export function getLocalIPv4Addresses(): string[] {
   const interfaces = os.networkInterfaces()
-  const ips: string[] = []
+  const candidates: Array<{ address: string; priority: number }> = []
   for (const name of Object.keys(interfaces)) {
     const entries = interfaces[name]
     if (!entries) continue
     for (const info of entries) {
       if (info.family === 'IPv4' && !info.internal) {
-        ips.push(info.address)
+        candidates.push({
+          address: info.address,
+          priority: lanIpPriority(name, info.address)
+        })
       }
     }
   }
-  return ips.length > 0 ? ips : ['127.0.0.1']
+  if (candidates.length === 0) return ['127.0.0.1']
+  candidates.sort((a, b) => a.priority - b.priority)
+  return [...new Set(candidates.map((c) => c.address))]
 }
 
 function getDirectedBroadcastAddresses(): string[] {
@@ -232,8 +247,6 @@ export class MarkShareDiscovery extends EventEmitter {
   private socket: dgram.Socket | null = null
   private heartbeatTimer: NodeJS.Timeout | null = null
   private peers: Map<string, MarkShareDevice> = new Map()
-  private natHostPeers: Map<number, { peerKey: string; lastProbedAt: number }> = new Map()
-  private natProbeInFlight = false
   private isStarted = false
   private options: MarkShareDiscoveryOptions
 
@@ -271,14 +284,12 @@ export class MarkShareDiscovery extends EventEmitter {
         if (this.options.isBroadcastEnabled()) {
           this.broadcastNow()
         }
-        void this.probeNatGatewayPeers()
       })
 
       this.heartbeatTimer = setInterval(() => {
         if (this.options.isBroadcastEnabled()) {
           this.broadcastNow()
         }
-        void this.probeNatGatewayPeers()
         this.purgeExpiredPeers()
       }, HEARTBEAT_INTERVAL_MS)
     } catch (err) {
@@ -305,8 +316,6 @@ export class MarkShareDiscovery extends EventEmitter {
       this.socket = null
     }
     this.peers.clear()
-    this.natHostPeers.clear()
-    this.natProbeInFlight = false
   }
 
   public getDevices(): MarkShareDevice[] {
@@ -422,100 +431,6 @@ export class MarkShareDiscovery extends EventEmitter {
       }
     } catch {
       // ignore malformed UDP packet
-    }
-  }
-
-  private async probeNatGatewayPeers(): Promise<void> {
-    if (!this.isStarted || this.natProbeInFlight || !isQemuNatEnvironment()) return
-    this.natProbeInFlight = true
-    let changed = false
-
-    try {
-      const now = Date.now()
-      for (const port of NAT_HOST_PROBE_PORTS) {
-        const reachable = await probeTcpPort(QEMU_NAT_HOST_IP, port, 400)
-        const cached = this.natHostPeers.get(port)
-
-        if (!reachable) {
-          if (cached) {
-            this.natHostPeers.delete(port)
-            if (this.peers.delete(cached.peerKey)) {
-              changed = true
-            }
-          }
-          continue
-        }
-
-        const existingPeer = cached ? this.peers.get(cached.peerKey) : undefined
-        if (cached && existingPeer && now - cached.lastProbedAt < NAT_HOST_INFO_REFRESH_MS) {
-          existingPeer.lastSeen = now
-          continue
-        }
-
-        const kp = generateEphemeralX25519KeyPair()
-        const helloRes = await httpJsonPost<{
-          protocolVersion?: string
-          receiverId?: string
-          receiverPeerKey?: string
-          receiverName?: string
-          osType?: MarkShareOsType
-          appType?: MarkShareAppType
-        }>(QEMU_NAT_HOST_IP, port, '/markshare/v1/hello', {
-          protocolVersion: MARKSHARE_PROTOCOL_VERSION,
-          senderId: this.options.getDeviceId(),
-          senderPeerKey: this.getSelfPeerKey(),
-          senderName: this.options.getDeviceName(),
-          osType: this.options.osType,
-          appType: this.options.appType,
-          ephemeralPubKeyB64: kp.publicKeyDerB64,
-          nonceB64: crypto.randomBytes(16).toString('base64')
-        })
-
-        if (!helloRes?.receiverId || !helloRes?.receiverPeerKey) continue
-        if (helloRes.receiverPeerKey === this.getSelfPeerKey()) continue
-
-        const appType: MarkShareAppType =
-          helloRes.appType || (port === 9628 ? 'marktextpro' : 'marknotepro')
-        const prev = this.peers.get(helloRes.receiverPeerKey)
-        const next: MarkShareDevice = {
-          peerKey: helloRes.receiverPeerKey,
-          deviceId: helloRes.receiverId,
-          deviceName: helloRes.receiverName || 'Mac Host',
-          deviceAlias: '',
-          hostname: '',
-          osType: helloRes.osType || 'darwin',
-          appType,
-          hostIp: QEMU_NAT_HOST_IP,
-          port,
-          isSameHost: false,
-          lastSeen: Date.now()
-        }
-
-        if (
-          !prev ||
-          prev.hostIp !== next.hostIp ||
-          prev.port !== next.port ||
-          prev.deviceName !== next.deviceName ||
-          prev.osType !== next.osType ||
-          prev.appType !== next.appType
-        ) {
-          changed = true
-        }
-
-        this.peers.set(helloRes.receiverPeerKey, next)
-        this.natHostPeers.set(port, {
-          peerKey: helloRes.receiverPeerKey,
-          lastProbedAt: Date.now()
-        })
-      }
-
-      if (changed && this.isStarted) {
-        this.emit('devices-updated', this.getDevices())
-      }
-    } catch {
-      // Ignore transient NAT gateway probe failures
-    } finally {
-      this.natProbeInFlight = false
     }
   }
 
