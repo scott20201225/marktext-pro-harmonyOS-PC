@@ -647,12 +647,6 @@ defineExpose({
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
 }
 
-:global(body.frosted-opaque) .terminal-search-bar,
-:global(body.frosted-opaque) .disconnected-card {
-  background: var(--floatBgColor, #2d3139);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
 
 .status-dot.error {
   width: 8px;
@@ -670,5 +664,14 @@ defineExpose({
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+</style>
+
+<style>
+body.frosted-opaque .terminal-search-bar,
+body.frosted-opaque .disconnected-card {
+  background: var(--floatBgColor, #2d3139);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 </style>

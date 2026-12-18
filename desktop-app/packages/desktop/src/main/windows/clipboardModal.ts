@@ -60,7 +60,7 @@ export class ClipboardModalWindow {
       ) {
         const { theme, lang, frostedGlass } = this._getAppAppearance()
         if (isOsx) {
-          this._win.setVibrancy(frostedGlass ? 'under-window' : null)
+          this._win.setVibrancy(null)
         }
         this._win.webContents.send('mt::user-preference', {
           theme,
@@ -79,18 +79,13 @@ export class ClipboardModalWindow {
   private _getAppAppearance(): { theme: string; isDark: boolean; lang: string; frostedGlass: boolean } {
     let theme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
     let lang = 'zh-CN'
-    let frostedGlass = false
+    const frostedGlass = false
     try {
       const prefFile = path.join(app.getPath('userData'), 'preferences.json')
       if (fs.existsSync(prefFile)) {
         const data = JSON.parse(fs.readFileSync(prefFile, 'utf-8'))
         if (typeof data.language === 'string' && data.language) {
           lang = data.language
-        }
-        if (typeof data.frostedGlass === 'boolean') {
-          frostedGlass = data.frostedGlass
-        } else if (typeof data.editorFrostedGlass === 'boolean') {
-          frostedGlass = data.editorFrostedGlass
         }
         if (data.followSystemTheme) {
           theme = nativeTheme.shouldUseDarkColors
@@ -102,9 +97,6 @@ export class ClipboardModalWindow {
       }
     } catch (err) {
       log.warn('[ClipboardModal] Failed to read preferences.json:', err as Error)
-    }
-    if (!isOsx) {
-      frostedGlass = false
     }
     return { theme, isDark: isDarkThemeId(theme), lang, frostedGlass }
   }
@@ -156,8 +148,8 @@ export class ClipboardModalWindow {
       transparent: !ohos,
       backgroundColor: ohos ? (initIsDark ? '#1e222a' : '#ffffff') : undefined,
       hasShadow: true,
-      vibrancy: isOsx && initFrosted ? 'under-window' : undefined,
-      visualEffectState: isOsx ? 'active' : undefined,
+      vibrancy: undefined,
+      visualEffectState: undefined,
       webPreferences: {
         preload: path.join(__dirname, '../preload/index.js'),
         sandbox: true,
@@ -192,7 +184,7 @@ export class ClipboardModalWindow {
     } catch {}
     url.searchParams.set('theme', initTheme)
     url.searchParams.set('lang', initLang)
-    url.searchParams.set('frosted', initFrosted ? '1' : '0')
+    url.searchParams.set('frosted', '0')
     url.hash = '/clipboard'
 
     this._win.loadURL(url.toString())
@@ -320,7 +312,7 @@ export class ClipboardModalWindow {
 
     const { isDark, lang, frostedGlass } = this._getAppAppearance()
     if (isOsx) {
-      this._win.setVibrancy(frostedGlass ? 'under-window' : null)
+      this._win.setVibrancy(null)
     }
     const payload = {
       history: clipboardService.history,
