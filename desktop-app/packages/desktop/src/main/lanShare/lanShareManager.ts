@@ -609,7 +609,8 @@ export class LanShareManager extends EventEmitter {
         decision.destAbsPath,
         request.token,
         request.password,
-        remainingBudget
+        remainingBudget,
+        file.size
       )
       try {
         const st = await fsPromises.stat(decision.destAbsPath)
@@ -636,7 +637,8 @@ export class LanShareManager extends EventEmitter {
     destPath: string,
     token?: string,
     password?: string,
-    maxBytes: number = MAX_LAN_SHARE_TOTAL_BYTES
+    maxBytes: number = MAX_LAN_SHARE_TOTAL_BYTES,
+    expectedSize?: number
   ): Promise<string> {
     return new Promise((resolve, reject) => {
       let partPath = ''
@@ -649,18 +651,27 @@ export class LanShareManager extends EventEmitter {
         settled = true
         resStream?.destroy()
         req?.destroy()
+        const cleanupAndReject = (): void => {
+          if (partPath) {
+            void fsPromises
+              .rm(partPath, { force: true })
+              .catch(() => {})
+              .finally(() => reject(err))
+          } else {
+            reject(err)
+          }
+        }
         if (fileStream) {
           const fsToClose = fileStream
           fileStream = null
-          fsToClose.destroy()
-        }
-        if (partPath) {
-          void fsPromises
-            .rm(partPath, { force: true })
-            .catch(() => {})
-            .finally(() => reject(err))
+          if (fsToClose.closed) {
+            cleanupAndReject()
+          } else {
+            fsToClose.once('close', cleanupAndReject)
+            fsToClose.destroy()
+          }
         } else {
-          reject(err)
+          cleanupAndReject()
         }
       }
 
@@ -672,9 +683,14 @@ export class LanShareManager extends EventEmitter {
           typeof maxBytes === 'number' && Number.isFinite(maxBytes) && maxBytes >= 0
             ? maxBytes
             : MAX_LAN_SHARE_TOTAL_BYTES
+        const declaredExpectedSize =
+          typeof expectedSize === 'number' && Number.isFinite(expectedSize) && expectedSize >= 0
+            ? expectedSize
+            : undefined
         const url = new URL(`/api/download/${encodeURIComponent(fileId)}`, remoteUrl)
         const headers: Record<string, string> = {
-          'Accept-Language': getCurrentLanguage()
+          'Accept-Language': getCurrentLanguage(),
+          'x-checksum-trailer': '1'
         }
         if (password) headers['x-share-password'] = password
         if (token) headers['x-share-token'] = token
@@ -692,9 +708,24 @@ export class LanShareManager extends EventEmitter {
             return
           }
 
-          const contentLength = Number(res.headers['content-length'])
-          if (Number.isFinite(contentLength) && contentLength > safeMaxBytes) {
+          const rawHeaderSize = res.headers['x-expected-size'] ?? res.headers['content-length']
+          const parsedHeaderSize =
+            rawHeaderSize !== undefined ? Number(String(rawHeaderSize).trim()) : NaN
+          const headerExpectedSize =
+            Number.isFinite(parsedHeaderSize) && parsedHeaderSize >= 0
+              ? parsedHeaderSize
+              : undefined
+
+          if (headerExpectedSize !== undefined && headerExpectedSize > safeMaxBytes) {
             fail(new Error(t('lanShare.errDownloadExceedsLimit')))
+            return
+          }
+          if (
+            declaredExpectedSize !== undefined &&
+            headerExpectedSize !== undefined &&
+            headerExpectedSize !== declaredExpectedSize
+          ) {
+            fail(new Error(t('lanShare.errDownloadIntegrityFailed')))
             return
           }
 
@@ -702,6 +733,7 @@ export class LanShareManager extends EventEmitter {
             fs.mkdirSync(path.dirname(destPath), { recursive: true })
             partPath = `${destPath}.tmp.${crypto.randomBytes(4).toString('hex')}.part`
             fileStream = fs.createWriteStream(partPath)
+            const sha256 = crypto.createHash('sha256')
             let receivedBytes = 0
 
             res.on('data', (chunk: Buffer | string) => {
@@ -712,6 +744,7 @@ export class LanShareManager extends EventEmitter {
                 fail(new Error(t('lanShare.errDownloadExceedsLimit')))
                 return
               }
+              sha256.update(buf)
               if (fileStream && !fileStream.write(buf)) {
                 res.pause()
               }
@@ -722,13 +755,41 @@ export class LanShareManager extends EventEmitter {
             })
 
             res.on('end', () => {
-              if (!settled && fileStream) {
+              if (settled) return
+              if (!res.complete) {
+                fail(new Error(t('lanShare.errDownloadIncomplete')))
+                return
+              }
+              if (headerExpectedSize !== undefined && receivedBytes !== headerExpectedSize) {
+                fail(new Error(t('lanShare.errDownloadIntegrityFailed')))
+                return
+              }
+              if (declaredExpectedSize !== undefined && receivedBytes !== declaredExpectedSize) {
+                fail(new Error(t('lanShare.errDownloadIntegrityFailed')))
+                return
+              }
+              const actualSha = sha256.digest('hex')
+              const rawServerSha = res.trailers['x-content-sha256'] ?? res.headers['x-content-sha256']
+              if (rawServerSha !== undefined) {
+                const expectedSha = String(rawServerSha).trim().toLowerCase()
+                if (!/^[a-f0-9]{64}$/.test(expectedSha) || expectedSha !== actualSha) {
+                  fail(new Error(t('lanShare.errDownloadIntegrityFailed')))
+                  return
+                }
+              }
+              if (fileStream) {
                 fileStream.end()
               }
             })
 
             res.on('aborted', () => {
-              fail(new Error(t('lanShare.errDownloadFailedHttp', { status: 0 })))
+              fail(new Error(t('lanShare.errDownloadIncomplete')))
+            })
+
+            res.on('close', () => {
+              if (!settled && !res.complete) {
+                fail(new Error(t('lanShare.errDownloadIncomplete')))
+              }
             })
 
             res.on('error', (err) => {
@@ -739,7 +800,13 @@ export class LanShareManager extends EventEmitter {
               fileStream.close(() => {
                 if (settled) return
                 fsPromises
-                  .rename(partPath, destPath)
+                  .stat(partPath)
+                  .then((partStat) => {
+                    if (partStat.size !== receivedBytes) {
+                      throw new Error(t('lanShare.errDownloadIntegrityFailed'))
+                    }
+                    return fsPromises.rename(partPath, destPath)
+                  })
                   .then(() => {
                     settled = true
                     resolve(destPath)
