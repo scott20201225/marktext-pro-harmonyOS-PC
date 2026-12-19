@@ -737,7 +737,7 @@
         <button
           class="lark-tool-btn"
           :disabled="historyIndex <= 0"
-          @mouseenter="showTooltip($event, tr('undo'), 'Cmd+Z')"
+          @mouseenter="showTooltip($event, tr('undo'), isOsx ? 'Cmd+Z' : 'Ctrl+Z')"
           @mouseleave="hideTooltip"
           @click="undo(); hideTooltip()"
         >
@@ -750,7 +750,7 @@
         <!-- 15. Save / Download ↓ -->
         <button
           class="lark-tool-btn action-save"
-          @mouseenter="showTooltip($event, tr('save'), 'Cmd+S')"
+          @mouseenter="showTooltip($event, tr('save'), isOsx ? 'Cmd+S' : 'Ctrl+S')"
           @mouseleave="hideTooltip"
           @click="saveCapture(); hideTooltip()"
         >

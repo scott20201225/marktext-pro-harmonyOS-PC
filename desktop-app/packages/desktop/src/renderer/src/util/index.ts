@@ -213,3 +213,4 @@ export const isOsx = platform === 'darwin'
 export const isWindows = platform === 'win32'
 export const isLinux = platform === 'linux'
 export const isOhos = platform === 'ohos' || platform === 'openharmony'
+export const isHarmonyOS = isOhos
