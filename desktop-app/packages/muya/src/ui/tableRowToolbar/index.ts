@@ -9,17 +9,18 @@ import { h, patch } from '../../utils/snabbdom';
 import BaseFloat from '../baseFloat';
 import { resolveTableCellContext } from '../tableContext';
 import { clearTableHighlight, getRowHighlightCells, setTableHighlight } from '../tableHighlight';
+import { resolveTableSeamAtPoint } from '../tableInsertBar';
 import actions from './config';
 
 import './index.css';
 
 const OFFSET = 27;
-const SHOW_DELAY = 500;
+const SHOW_DELAY = 100;
 
 const defaultOptions = {
     placement: 'left-start' as const,
     offsetOptions: {
-        mainAxis: 0,
+        mainAxis: 6,
         crossAxis: 0,
         alignmentAxis: 0,
     },
@@ -61,31 +62,61 @@ export class TableRowToolbar extends BaseFloat {
             const eles = [...document.elementsFromPoint(x, y)];
             if (this._isHoveringSelf(eles))
                 return;
+            if (event.buttons !== 0) {
+                this._clearShowTimer();
+                this.hide();
+                return;
+            }
             if (!isPointInsideEditorViewport(this.muya.domNode, x, y, eles)) {
+                this._clearShowTimer();
+                this.hide();
+                return;
+            }
+            if (eles.some(el => el instanceof Element && !!el.closest('.mu-table-insert-bar'))) {
                 this._clearShowTimer();
                 this.hide();
                 return;
             }
             if (this._isInsideHoverBridge(x, y))
                 return;
+            const seamSlot = resolveTableSeamAtPoint(this.muya, x, y, eles);
+            if (seamSlot) {
+                this._clearShowTimer();
+                this.hide();
+                return;
+            }
             const rightEles = [...document.elementsFromPoint(x + OFFSET, y)];
 
-            const hasTableCell = (elements: Element[]) => {
-                return elements.some(
+            const hitCellInEles = eles.find(
+                element =>
+                    element[BLOCK_DOM_PROPERTY]
+                    && element[BLOCK_DOM_PROPERTY].blockName === 'table.cell',
+            );
+            const hitCellRight = !hitCellInEles
+                ? rightEles.find(
                     element =>
                         element[BLOCK_DOM_PROPERTY]
                         && element[BLOCK_DOM_PROPERTY].blockName === 'table.cell',
-                );
-            };
+                )
+                : undefined;
 
-            if (!hasTableCell(eles) && hasTableCell(rightEles)) {
-                const tableCellEle = rightEles.find(
-                    element =>
-                        element[BLOCK_DOM_PROPERTY]
-                        && element[BLOCK_DOM_PROPERTY].blockName === 'table.cell',
-                );
-                const cellBlock = tableCellEle![BLOCK_DOM_PROPERTY] as TableBodyCell;
-                this._scheduleShow(tableCellEle as HTMLElement, cellBlock);
+            let targetCellEle: Element | undefined;
+            if (hitCellInEles) {
+                const cellBlock = hitCellInEles[BLOCK_DOM_PROPERTY] as TableBodyCell;
+                const context = resolveTableCellContext(cellBlock);
+                if (context && context.columnOffset === 0)
+                    targetCellEle = hitCellInEles;
+            }
+            else if (hitCellRight) {
+                const cellBlock = hitCellRight[BLOCK_DOM_PROPERTY] as TableBodyCell;
+                const context = resolveTableCellContext(cellBlock);
+                if (context && context.columnOffset === 0)
+                    targetCellEle = hitCellRight;
+            }
+
+            if (targetCellEle) {
+                const cellBlock = targetCellEle[BLOCK_DOM_PROPERTY] as TableBodyCell;
+                this._scheduleShow(targetCellEle as HTMLElement, cellBlock);
             }
             else {
                 this._clearShowTimer();
@@ -169,20 +200,17 @@ export class TableRowToolbar extends BaseFloat {
         let cursorBlock = null;
 
         switch (action.type) {
-            case 'insert-row-above':
-                cursorBlock = table.insertRow(rowCount);
-                break;
-            case 'insert-row-below':
-                cursorBlock = table.insertRow(rowCount + 1);
-                break;
-            case 'append-row':
-                cursorBlock = table.insertRow(table.rowCount);
-                break;
             case 'move-row-up':
                 cursorBlock = table.moveRow(rowCount, 'up', columnCount);
                 break;
             case 'move-row-down':
                 cursorBlock = table.moveRow(rowCount, 'down', columnCount);
+                break;
+            case 'move-row-top':
+                cursorBlock = table.moveRow(rowCount, 'top', columnCount);
+                break;
+            case 'move-row-bottom':
+                cursorBlock = table.moveRow(rowCount, 'bottom', columnCount);
                 break;
             case 'remove-row':
                 cursorBlock = table.removeRow(rowCount);
@@ -275,9 +303,9 @@ export class TableRowToolbar extends BaseFloat {
             return false;
 
         const left = Math.min(cellRect.left, floatRect.left) - 12;
-        const right = Math.max(cellRect.right, floatRect.right) + 12;
-        const top = Math.min(cellRect.top, floatRect.top) - 8;
-        const bottom = Math.max(cellRect.bottom, floatRect.bottom) + 8;
+        const right = cellRect.left - 2;
+        const top = Math.min(cellRect.top, floatRect.top) - 6;
+        const bottom = Math.max(cellRect.bottom, floatRect.bottom) + 6;
 
         return x >= left && x <= right && y >= top && y <= bottom;
     }

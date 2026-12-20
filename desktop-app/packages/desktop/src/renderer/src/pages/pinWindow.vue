@@ -1,10 +1,11 @@
 <template>
   <div
+    ref="pinContainerRef"
     :class="[
       'pin-window-container',
       isDarkTheme ? 'theme-dark' : 'theme-light',
       isOsx ? 'platform-mac' : 'platform-other',
-      { 'is-opaque': !isFrosted, 'is-embedded': embedded }
+      { 'is-opaque': !isFrosted, 'is-embedded': embedded, 'is-hovered': isHovered }
     ]"
     :style="containerStyle"
     @mousedown="onMouseDown"
@@ -12,6 +13,8 @@
     @dblclick="onDoubleClick"
     @contextmenu.prevent="openContextMenu"
     @mouseenter="onMouseEnter"
+    @mousemove="onContainerMouseMove"
+    @mouseleave="onMouseLeave"
     tabindex="0"
   >
     <!-- 8 Directional Resize Handles for Manual Sizing -->
@@ -560,6 +563,8 @@ const zoomLevel = ref(1.0)
 const windowOpacity = ref(1.0)
 const isAlwaysOnTop = ref(true)
 const copiedFeedback = ref(false)
+const isHovered = ref(false)
+const pinContainerRef = ref<HTMLElement | null>(null)
 let copiedTimer: NodeJS.Timeout | null = null
 const embeddedBounds = ref({ x: 80, y: 80, width: 360, height: 240 })
 const containerStyle = computed(() => {
@@ -2072,12 +2077,24 @@ const onMouseMove = (e: MouseEvent): void => {
   })
 }
 
-const onMouseUp = (): void => {
+const isPointInsidePinContainer = (e?: MouseEvent): boolean => {
+  if (!e) return false
+  const rect = pinContainerRef.value?.getBoundingClientRect()
+  if (rect) {
+    return e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom
+  }
+  return e.clientX >= 0 && e.clientX <= window.innerWidth && e.clientY >= 0 && e.clientY <= window.innerHeight
+}
+
+const onMouseUp = (e?: MouseEvent): void => {
   if (isDragging || isWindowDragging.value) {
     isDragging = false
     isWindowDragging.value = false
     window.removeEventListener('mousemove', onMouseMove)
     window.removeEventListener('mouseup', onMouseUp)
+  }
+  if (e && !isPointInsidePinContainer(e)) {
+    isHovered.value = false
   }
 }
 
@@ -2194,30 +2211,46 @@ const onResizeMove = (e: MouseEvent): void => {
   }
 
   // Update zoom badge
-  if (currentNaturalWidth) {
-    const dpr = window.devicePixelRatio || 1
-    const baseW = currentNaturalWidth / dpr
-    if (baseW > 0) {
-      zoomLevel.value = Math.max(0.01, Math.round((newW / baseW) * 100) / 100)
-    }
+  const baseW = getBaseLogicalWidth()
+  if (baseW > 0) {
+    zoomLevel.value = Math.max(0.01, Math.round((newW / baseW) * 100) / 100)
   }
 }
 
-const onResizeEnd = (): void => {
+const onResizeEnd = (e?: MouseEvent): void => {
   isResizing = false
   window.removeEventListener('mousemove', onResizeMove)
   window.removeEventListener('mouseup', onResizeEnd)
+  if (e && !isPointInsidePinContainer(e)) {
+    isHovered.value = false
+  }
 }
 
 let currentNaturalWidth = 0
 let currentNaturalHeight = 0
 let isProgrammaticResize = false
 
+const getBaseLogicalWidth = (): number => {
+  if (payload.value?.logicalWidth && payload.value.logicalWidth > 0) {
+    return payload.value.logicalWidth
+  }
+  if (!currentNaturalWidth) return 0
+  const dpr = window.devicePixelRatio || 1
+  return currentNaturalWidth / dpr
+}
+
+const getBaseLogicalHeight = (): number => {
+  if (payload.value?.logicalHeight && payload.value.logicalHeight > 0) {
+    return payload.value.logicalHeight
+  }
+  if (!currentNaturalHeight) return 0
+  const dpr = window.devicePixelRatio || 1
+  return currentNaturalHeight / dpr
+}
+
 const onWindowResize = (): void => {
   if (isProgrammaticResize || isResizing) return
-  if (!currentNaturalWidth || !currentNaturalHeight) return
-  const dpr = window.devicePixelRatio || 1
-  const baseW = currentNaturalWidth / dpr
+  const baseW = getBaseLogicalWidth()
   if (baseW > 0) {
     const computedZoom = window.innerWidth / baseW
     zoomLevel.value = Math.max(0.01, Math.round(computedZoom * 100) / 100)
@@ -2231,8 +2264,7 @@ const onImageLoad = (e: Event): void => {
   currentNaturalHeight = img.naturalHeight
 
   // Calculate actual initial zoom relative to base 100% logical size
-  const dpr = window.devicePixelRatio || 1
-  const baseW = currentNaturalWidth / dpr
+  const baseW = getBaseLogicalWidth()
   if (baseW > 0) {
     const viewW = props.embedded ? embeddedBounds.value.width : window.innerWidth
     zoomLevel.value = Math.round((viewW / baseW) * 100) / 100
@@ -2240,11 +2272,13 @@ const onImageLoad = (e: Event): void => {
 }
 
 const applyFitSize = (): void => {
-  if (!currentNaturalWidth || !currentNaturalHeight) return
+  const hasLogicalSize = !!(payload.value?.logicalWidth && payload.value?.logicalHeight)
+  const targetNaturalW = hasLogicalSize ? getBaseLogicalWidth() : currentNaturalWidth
+  const targetNaturalH = hasLogicalSize ? getBaseLogicalHeight() : currentNaturalHeight
+  if (!targetNaturalW || !targetNaturalH) return
   if (props.embedded) {
-    const dpr = window.devicePixelRatio || 1
-    const ar = currentNaturalWidth / currentNaturalHeight
-    const baseW = currentNaturalWidth / dpr
+    const ar = targetNaturalW / targetNaturalH
+    const baseW = getBaseLogicalWidth()
     const targetW = Math.max(40, Math.min(Math.round(baseW * zoomLevel.value), window.innerWidth - 24))
     const targetH = Math.max(40, Math.round(targetW / ar))
     const prev = embeddedBounds.value
@@ -2261,9 +2295,10 @@ const applyFitSize = (): void => {
   isProgrammaticResize = true
   window.electron.ipcRenderer.send('mt::pin-window-fit-size', {
     pinId: pinId.value,
-    naturalWidth: currentNaturalWidth,
-    naturalHeight: currentNaturalHeight,
-    zoom: zoomLevel.value
+    naturalWidth: targetNaturalW,
+    naturalHeight: targetNaturalH,
+    zoom: zoomLevel.value,
+    isLogicalSize: hasLogicalSize
   })
   setTimeout(() => {
     isProgrammaticResize = false
@@ -2520,6 +2555,7 @@ onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('keyup', onKeyup)
   window.addEventListener('pointerup', onMouseUp)
+  window.addEventListener('blur', onWindowBlur)
 
   nextTick(() => {
     if (!isOhos) {
@@ -2529,8 +2565,23 @@ onMounted(async () => {
 })
 
 const onMouseEnter = (): void => {
+  isHovered.value = true
   if (isOhos) return
   window.electron.ipcRenderer.send('mt::pin-window-focus', pinId.value)
+}
+
+const onContainerMouseMove = (): void => {
+  if (!isHovered.value) {
+    isHovered.value = true
+  }
+}
+
+const onMouseLeave = (): void => {
+  isHovered.value = false
+}
+
+const onWindowBlur = (): void => {
+  isHovered.value = false
 }
 
 let unlistenToolbarAction: (() => void) | null = null
@@ -2559,6 +2610,7 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('keyup', onKeyup)
   window.removeEventListener('pointerup', onMouseUp)
+  window.removeEventListener('blur', onWindowBlur)
 })
 </script>
 
@@ -2634,7 +2686,7 @@ onUnmounted(() => {
   -webkit-backdrop-filter: blur(16px);
 }
 
-.pin-window-container:hover .hover-toolbar {
+.pin-window-container.is-hovered .hover-toolbar {
   opacity: 1;
 }
 

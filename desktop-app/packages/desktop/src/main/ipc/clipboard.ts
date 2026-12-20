@@ -313,6 +313,7 @@ export const registerClipboardIpcHandlers = (): void => {
         naturalWidth: number
         naturalHeight: number
         zoom?: number
+        isLogicalSize?: boolean
       }
     ) => {
       const senderWin = BrowserWindow.fromWebContents(event.sender) || undefined
@@ -321,7 +322,8 @@ export const registerClipboardIpcHandlers = (): void => {
         payload.naturalWidth,
         payload.naturalHeight,
         payload.zoom,
-        senderWin
+        senderWin,
+        !!payload.isLogicalSize
       )
     }
   )
@@ -392,6 +394,8 @@ export const registerClipboardIpcHandlers = (): void => {
         content: string
         width?: number
         height?: number
+        logicalWidth?: number
+        logicalHeight?: number
         x?: number
         y?: number
         title?: string
@@ -405,6 +409,8 @@ export const registerClipboardIpcHandlers = (): void => {
           content: payload.content,
           width: payload.width || 500,
           height: payload.height || 400,
+          logicalWidth: payload.logicalWidth,
+          logicalHeight: payload.logicalHeight,
           x: payload.x,
           y: payload.y,
           title: payload.title || '独立展示',

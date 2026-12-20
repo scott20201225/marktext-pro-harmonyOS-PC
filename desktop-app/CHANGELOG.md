@@ -27,6 +27,9 @@
   - 优化 Windows / Linux 截图标注预热窗口复用、原地 `Uint32Array` 位图转换与延迟马赛克计算，消除 ~2 秒截图延迟与闪烁；
   - Windows / Linux / 鸿蒙强制关闭毛玻璃并隐藏开关（仅保留 macOS 可用），恢复渲染进程路由同步加载；
   - 修复关闭毛玻璃时 MindMap / Draw.io 的 `WebContentsView` 仍使用透明底色导致画布拖拽残影的问题，并在开启毛玻璃时隔离背景与 SVG 合成层。
+- **编辑器、表格与图表贴图增强 / Editor, Table & Diagram Pin Enhancements**:
+  - 新增块间段落插入条 `ParagraphInsertBar` 与表格缝隙插入条 `TableInsertBar`（全边操作触发、6 点拖拽抓手、首行/首列 `±2px` 边界优先插入），修复警告框外侧插入、Frontmatter/标题/空首行 `Backspace`、右键锚点及表格 `<br>` 换行问题；
+  - 修复 `sequence` 手绘时序图暗色箭头适配与异步贴图挂载，贴图内嵌当前主题配色、2 倍超清导出并保留 `1:1` 原始比例，同时修复光标移出后贴图右上角工具栏未自动隐藏问题。
 
 ## [1.4.2] - 2026-12-17
 

@@ -9,17 +9,18 @@ import { h, patch } from '../../utils/snabbdom';
 import BaseFloat from '../baseFloat';
 import { resolveTableCellContext } from '../tableContext';
 import { clearTableHighlight, getColumnHighlightCells, setTableHighlight } from '../tableHighlight';
+import { resolveTableSeamAtPoint } from '../tableInsertBar';
 import icons from './config';
 
 import './index.css';
 
-const OFFSET = 27;
-const SHOW_DELAY = 500;
+const OFFSET = 10;
+const SHOW_DELAY = 100;
 
 const defaultOptions = {
     placement: 'top' as const,
     offsetOptions: {
-        mainAxis: 0,
+        mainAxis: 6,
         crossAxis: 0,
         alignmentAxis: 0,
     },
@@ -61,37 +62,67 @@ export class TableColumnToolbar extends BaseFloat {
             const eles = [...document.elementsFromPoint(x, y)];
             if (this._isHoveringSelf(eles))
                 return;
+            if (event.buttons !== 0) {
+                this._clearShowTimer();
+                this.hide();
+                return;
+            }
             if (!isPointInsideEditorViewport(this.muya.domNode, x, y, eles)) {
+                this._clearShowTimer();
+                this.hide();
+                return;
+            }
+            if (eles.some(el => el instanceof Element && !!el.closest('.mu-table-insert-bar'))) {
                 this._clearShowTimer();
                 this.hide();
                 return;
             }
             if (this._isInsideHoverBridge(x, y))
                 return;
+            const seamSlot = resolveTableSeamAtPoint(this.muya, x, y, eles);
+            if (seamSlot) {
+                this._clearShowTimer();
+                this.hide();
+                return;
+            }
             const bellowEles = [...document.elementsFromPoint(x, y + OFFSET)];
 
-            const hasTableCell = (eles: Element[]) => {
-                return eles.some(
+            const hitCellInEles = eles.find(
+                ele =>
+                    ele[BLOCK_DOM_PROPERTY]
+                    && ele[BLOCK_DOM_PROPERTY].blockName === 'table.cell',
+            );
+            const hitCellBelow = !hitCellInEles
+                ? bellowEles.find(
                     ele =>
                         ele[BLOCK_DOM_PROPERTY]
                         && ele[BLOCK_DOM_PROPERTY].blockName === 'table.cell',
-                );
-            };
+                )
+                : undefined;
 
-            if (!hasTableCell(eles) && hasTableCell(bellowEles)) {
+            let targetCellEle: Element | undefined;
+            if (hitCellInEles) {
+                const cellBlock = hitCellInEles[BLOCK_DOM_PROPERTY] as CellBlock;
+                const context = resolveTableCellContext(cellBlock);
+                if (context && context.rowOffset === 0)
+                    targetCellEle = hitCellInEles;
+            }
+            else if (hitCellBelow) {
+                const cellBlock = hitCellBelow[BLOCK_DOM_PROPERTY] as CellBlock;
+                const context = resolveTableCellContext(cellBlock);
+                if (context && context.rowOffset === 0)
+                    targetCellEle = hitCellBelow;
+            }
+
+            if (targetCellEle) {
                 // No need to show table column tools when format tool bar is shown. or the table column tools will show on the top of format toolbar.
                 const { ui } = this.muya;
                 for (const { name, status } of ui.shownFloat) {
                     if (name === 'mu-format-picker' && status)
                         return this.hide();
                 }
-                const tableCellEle = bellowEles.find(
-                    ele =>
-                        ele[BLOCK_DOM_PROPERTY]
-                        && ele[BLOCK_DOM_PROPERTY].blockName === 'table.cell',
-                );
-                const cellBlock = tableCellEle![BLOCK_DOM_PROPERTY];
-                this._scheduleShow(tableCellEle as HTMLElement, cellBlock as CellBlock);
+                const cellBlock = targetCellEle[BLOCK_DOM_PROPERTY];
+                this._scheduleShow(targetCellEle as HTMLElement, cellBlock as CellBlock);
             }
             else {
                 this._clearShowTimer();
@@ -189,25 +220,20 @@ export class TableColumnToolbar extends BaseFloat {
                 break;
             }
 
-            case 'insert left':
-                // fall through
-            case 'insert right': {
-                const offset
-                    = item.type === 'insert left' ? columnCount : columnCount + 1;
-                cursorBlock = table.insertColumn(offset);
-                break;
-            }
-
-            case 'append':
-                cursorBlock = table.insertColumn(table.columnCount);
-                break;
-
             case 'move left':
                 cursorBlock = table.moveColumn(columnCount, 'left', rowCount);
                 break;
 
             case 'move right':
                 cursorBlock = table.moveColumn(columnCount, 'right', rowCount);
+                break;
+
+            case 'move first':
+                cursorBlock = table.moveColumn(columnCount, 'first', rowCount);
+                break;
+
+            case 'move last':
+                cursorBlock = table.moveColumn(columnCount, 'last', rowCount);
                 break;
 
             default:
@@ -299,10 +325,10 @@ export class TableColumnToolbar extends BaseFloat {
         if (!cellRect || !floatRect.width || !floatRect.height)
             return false;
 
-        const left = Math.min(cellRect.left, floatRect.left) - 12;
-        const right = Math.max(cellRect.right, floatRect.right) + 12;
-        const top = Math.min(cellRect.top, floatRect.top) - 8;
-        const bottom = Math.max(cellRect.bottom, floatRect.bottom) + 8;
+        const left = Math.min(cellRect.left, floatRect.left) - 10;
+        const right = Math.max(cellRect.right, floatRect.right) + 10;
+        const top = Math.min(cellRect.top, floatRect.top) - 6;
+        const bottom = cellRect.top - 2;
 
         return x >= left && x <= right && y >= top && y <= bottom;
     }
