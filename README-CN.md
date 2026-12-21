@@ -4,6 +4,8 @@
 
 **MarkTextPro 鸿蒙 PC 版** 是面向纯血鸿蒙 PC / 2in1 设备的 **本地优先开放目录 Markdown 编辑器与工作台**（基于 `openharmony-sig/electron` 构建为 `.hap` 应用），以真实目录树、代码库与外部独立文件的 Markdown 编辑为核心，并内置多种离线补充工作台能力。
 
+> **系列整合说明**：原姊妹项目 **[MarkNotePro 鸿蒙 PC 版](https://github.com/scott20201225/marknote-pro-harmonyOS-PC)** 已于 **`v1.4.5` 封版归档**，后续维护与新功能迭代统一合并至本仓库；原工作区目录无需转换即可直接打开继续使用。
+
 ## 核心功能
 
 - **核心能力**：开放目录 **Markdown** 编辑（所见即所得与源码模式、LaTeX 公式、Mermaid、Callouts、增强表格与独立文件直开）

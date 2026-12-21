@@ -63,7 +63,7 @@ An overview centered on open-filesystem Markdown editing with built-in complemen
 
 **MarkTextPro** is a **local-first open-filesystem Markdown editor and workbench**: without imposing notebook hierarchies, the left sidebar maps real disk folder trees and opens standalone external files directly—ideal for repositories and project docs—while integrating complementary offline editors, KDBX/SSH tooling, LAN transfer, and Git synchronization.
 
-Its sibling **[MarkNotePro](https://github.com/scott20201225/marknote-pro)** is a **local-first Markdown note-taking app &amp; structured knowledge workbench** tailored for hierarchical workspaces and long-term notes. Visual comparison of the same directory opened in both products:
+Its former sibling **[MarkNotePro](https://github.com/scott20201225/marknote-pro-harmonyOS-PC)** concluded active development at **`v1.4.5` (Archived)** and has been consolidated into **MarkTextPro**. Visual comparison of the same directory opened in both products:
 
 <table>
   <tr>
@@ -80,7 +80,7 @@ Its sibling **[MarkNotePro](https://github.com/scott20201225/marknote-pro)** is 
   </tr>
 </table>
 
-| Dimension | MarkTextPro (This Repo) | [MarkNotePro](https://github.com/scott20201225/marknote-pro) (Sibling Project) |
+| Dimension | MarkTextPro (Active · Unified Successor) | [MarkNotePro](https://github.com/scott20201225/marknote-pro) (Archived at v1.4.5) |
 | --- | --- | --- |
 | **Core Positioning** | **Open-Filesystem Markdown Editor &amp; Workbench** (folders &amp; repos) | **Markdown Note-Taking &amp; Knowledge Workbench** (structured PKM) |
 | **Organization** | Real disk folder trees plus standalone external Markdown &amp; workbench files | Structured Workspace / Section Groups / Sections / Markdown Notes (Tree &amp; List views) |

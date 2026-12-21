@@ -4,6 +4,8 @@
 
 **MarkTextPro for HarmonyOS PC** is a **local-first open-filesystem Markdown editor &amp; workbench** tailored for HarmonyOS PC / 2in1 devices (built on `openharmony-sig/electron` and packaged as a `.hap` app), centered on Markdown editing across real folders, repositories, and standalone files with complementary offline tools built in.
 
+> **Product Consolidation**: Its former sibling **[MarkNotePro for HarmonyOS PC](https://github.com/scott20201225/marknote-pro-harmonyOS-PC)** concluded active development at **`v1.4.5` (Archived)** and has been unified into **MarkTextPro for HarmonyOS PC**. Existing MarkNotePro folders can be opened directly here with zero conversion.
+
 ## Features
 
 - **Primary**: Open-filesystem **Markdown** editor (WYSIWYG &amp; Source Mode, LaTeX math, Mermaid, Callouts, enhanced tables &amp; standalone file support)

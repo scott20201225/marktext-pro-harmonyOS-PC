@@ -63,7 +63,7 @@
 
 **MarkTextPro** 是一款**以 Markdown 为核心的本地优先开放目录编辑器与工作台**：不强加笔记本层级，左侧完整映射真实文件系统目录树并支持直开工作区外独立文件，非常适合代码仓库协作与文档编写；右侧同时提供多模态补充能力、KDBX/SSH 运维与 Git 联动。
 
-姊妹项目 **[MarkNotePro](https://github.com/scott20201225/marknote-pro)** 则定位于**本地 Markdown 笔记与结构化知识工作台**：围绕工作区/分区层级沉淀长期知识。同一项目目录对比如下：
+原姊妹项目 **[MarkNotePro](https://github.com/scott20201225/marknote-pro-harmonyOS-PC)** 已于 **`v1.4.5` 封版归档**并统一整合至 **MarkTextPro**，直接打开原有目录即可无缝使用。对比如下：
 
 <table>
   <tr>
@@ -80,7 +80,7 @@
   </tr>
 </table>
 
-| 维度 | MarkTextPro（本仓库） | [MarkNotePro](https://github.com/scott20201225/marknote-pro)（姊妹项目） |
+| 维度 | MarkTextPro（持续维护主力版） | [MarkNotePro](https://github.com/scott20201225/marknote-pro)（已于 v1.4.5 归档） |
 | --- | --- | --- |
 | **核心定位** | **开放目录 Markdown 编辑器与工作台**（真实目录与独立文件） | **Markdown 笔记与结构化知识工作台**（体系化知识沉淀） |
 | **组织模型** | 开放文件系统真实目录树，支持直开工作区外独立 Markdown 与工作台文件 | 笔记工作区、分区组（支持子组）、分区与 Markdown 笔记（Tree / List 双视图） |
