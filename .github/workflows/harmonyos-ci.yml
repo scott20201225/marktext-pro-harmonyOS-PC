@@ -130,8 +130,44 @@ jobs:
           name: MarkTextPro-harmonyos-hap
           path: release-assets/*.hap
 
-      - name: Publish GitHub Release
+      - name: Check existing GitHub Release state
+        id: check_release
         if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq '.isDraft' > release_draft_state.txt 2>/dev/null; then
+            IS_DRAFT="$(cat release_draft_state.txt)"
+            rm -f release_draft_state.txt
+            if [[ "${IS_DRAFT}" == "false" ]]; then
+              echo "mode=in_place" >> "${GITHUB_OUTPUT}"
+              echo "Existing published release '${RELEASE_TAG}' found; replacing HAP assets in place."
+              exit 0
+            fi
+          fi
+          rm -f release_draft_state.txt
+          echo "mode=create_or_update" >> "${GITHUB_OUTPUT}"
+
+      - name: Replace existing published release HAP assets in place
+        if: startsWith(github.ref, 'refs/tags/v') && steps.check_release.outputs.mode == 'in_place'
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          EXISTING_ASSETS="$(gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name')"
+          gh release upload "${RELEASE_TAG}" release-assets/*.hap --clobber --repo "${GITHUB_REPOSITORY}"
+          CURRENT_ASSETS="$(cd release-assets && printf '%s\n' *.hap)"
+          while IFS= read -r asset; do
+            [[ -z "${asset}" ]] && continue
+            if ! printf '%s\n' "${CURRENT_ASSETS}" | grep -Fxq "${asset}"; then
+              echo "Removing obsolete release asset: ${asset}"
+              gh release delete-asset "${RELEASE_TAG}" "${asset}" --yes --repo "${GITHUB_REPOSITORY}" || true
+            fi
+          done <<< "${EXISTING_ASSETS}"
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') && steps.check_release.outputs.mode == 'create_or_update'
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }}
