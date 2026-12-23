@@ -5,6 +5,8 @@ import type {
   ITerminalConnectionConfig,
   ITerminalSessionInfo,
   IHardwareStats,
+  HardwareStatsStatus,
+  HardwareProbeMode,
   ISftpTransferProgress
 } from '@shared/types/terminal'
 
@@ -33,6 +35,7 @@ export const useTerminalStore = defineStore('terminal', () => {
   const activeSessionId = ref<string>('')
   const savedServers = ref<ITerminalConnectionConfig[]>([])
   const sessionStats = ref<Record<string, IHardwareStats>>({})
+  const sessionStatsStatus = ref<Record<string, HardwareStatsStatus>>({})
   const sessionDimensions = new Map<string, { cols: number; rows: number }>()
   const pending2fa = ref<ITwoFactorPrompt | null>(null)
   const is2faDialogOpen = ref(false)
@@ -124,6 +127,13 @@ export const useTerminalStore = defineStore('terminal', () => {
       sessionStats.value[sessionId] = stats
     })
 
+    window.electron.ipcRenderer.on(
+      'mt::terminal:stats-status',
+      (_event, { sessionId, status }: { sessionId: string; status: HardwareStatsStatus }) => {
+        sessionStatsStatus.value[sessionId] = status
+      }
+    )
+
     // Listen for 2FA prompt
     window.electron.ipcRenderer.on('mt::terminal:2fa-prompt', (_event, promptPayload: ITwoFactorPrompt) => {
       pending2fa.value = promptPayload
@@ -212,6 +222,8 @@ export const useTerminalStore = defineStore('terminal', () => {
     const sessionInfo = await window.electron.ipcRenderer.invoke('mt::terminal:connect', cleanConfig, targetCols, targetRows, existingSessionId)
     sessionDimensions.set(sessionInfo.id, { cols: targetCols, rows: targetRows })
     if (existingSessionId) {
+      delete sessionStats.value[existingSessionId]
+      delete sessionStatsStatus.value[existingSessionId]
       const idx = sessions.value.findIndex((s) => s.id === existingSessionId)
       if (idx >= 0) {
         sessions.value[idx] = { ...sessions.value[idx], ...sessionInfo, status: 'connecting', error: undefined }
@@ -254,6 +266,7 @@ export const useTerminalStore = defineStore('terminal', () => {
         sessions.value.splice(index, 1)
       }
       delete sessionStats.value[sessionId]
+      delete sessionStatsStatus.value[sessionId]
       sessionDimensions.delete(sessionId)
       dataListeners.delete(sessionId)
 
@@ -262,6 +275,34 @@ export const useTerminalStore = defineStore('terminal', () => {
       }
       delete sftpDrawerOpenMap.value[sessionId]
       delete sftpEverOpenedMap.value[sessionId]
+    }
+  }
+
+  async function refreshStats(sessionId: string, mode: HardwareProbeMode = 'default'): Promise<boolean> {
+    if (!sessionId) return false
+    sessionStatsStatus.value = { ...sessionStatsStatus.value, [sessionId]: 'collecting' }
+    try {
+      const started = Boolean(await window.electron.ipcRenderer.invoke('mt::terminal:stats-refresh', sessionId, mode))
+      if (!started) {
+        sessionStatsStatus.value = { ...sessionStatsStatus.value, [sessionId]: 'error' }
+      }
+      return started
+    } catch {
+      sessionStatsStatus.value = { ...sessionStatsStatus.value, [sessionId]: 'error' }
+      return false
+    }
+  }
+
+  async function setStatsActive(
+    sessionId: string,
+    active: boolean,
+    mode: HardwareProbeMode = 'default'
+  ): Promise<void> {
+    if (!sessionId) return
+    try {
+      await window.electron.ipcRenderer.invoke('mt::terminal:stats-set-active', sessionId, active, mode)
+    } catch {
+      // ignore
     }
   }
 
@@ -306,6 +347,7 @@ export const useTerminalStore = defineStore('terminal', () => {
     activeSession,
     savedServers,
     sessionStats,
+    sessionStatsStatus,
     pending2fa,
     is2faDialogOpen,
     fontFamily,
@@ -330,6 +372,8 @@ export const useTerminalStore = defineStore('terminal', () => {
     write,
     resize,
     disconnect,
+    refreshStats,
+    setStatsActive,
     send2faAnswer,
     setPreference
   }
