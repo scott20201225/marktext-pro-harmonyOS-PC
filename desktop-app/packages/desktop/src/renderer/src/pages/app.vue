@@ -672,6 +672,14 @@ onMounted(() => {
   window.electron.ipcRenderer.on('mt::mindmap::closed', closeMindMap)
   window.electron.ipcRenderer.on('mt::pdf::opened', openPdf)
   window.electron.ipcRenderer.on('mt::pdf::closed', closePdf)
+  window.electron.ipcRenderer.on('mt::fast-note-created', () => {
+    if (workbench.value !== 'editor') {
+      handleWorkbenchSwitch(new CustomEvent('marktextpro:switch-workbench', { detail: 'editor' }))
+    }
+    setTimeout(() => {
+      bus.emit('editor-focus')
+    }, 80)
+  })
   if (isOhos.value) {
     const offPinOpen = window.electron.ipcRenderer.on('mt::ohos-pin::open', (_event, payload: PinWindowPayload) => {
       const idx = payload.id ? ohosPins.value.findIndex((p) => p.id === payload.id) : -1
@@ -847,6 +855,7 @@ onBeforeUnmount(() => {
   window.electron.ipcRenderer.removeAllListeners('mt::mindmap::closed')
   window.electron.ipcRenderer.removeAllListeners('mt::pdf::opened')
   window.electron.ipcRenderer.removeAllListeners('mt::pdf::closed')
+  window.electron.ipcRenderer.removeAllListeners('mt::fast-note-created')
   window.electron.ipcRenderer.removeAllListeners('mt::drawio::autosave-changed')
   window.electron.ipcRenderer.removeAllListeners('mt::drawio::state')
   window.electron.ipcRenderer.removeAllListeners('mt::mindmap::state')
