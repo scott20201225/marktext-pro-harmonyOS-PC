@@ -25,6 +25,15 @@ const run = (cmd, cwd = repoRoot) => {
   })
 }
 
+const ssh2Chacha20Path = path.join(desktopPkgDir, 'node_modules', 'ssh2', 'lib', 'protocol', 'chacha20.js')
+if (!fs.existsSync(ssh2Chacha20Path)) {
+  console.log('\n[build-ohos] ssh2 chacha20.js missing; applying desktop dependency patches...')
+  run('pnpm exec patch-package', desktopPkgDir)
+  if (!fs.existsSync(ssh2Chacha20Path)) {
+    throw new Error(`Missing ssh2 chacha20 patch after patch-package: ${ssh2Chacha20Path}`)
+  }
+}
+
 run('pnpm minify-locales', desktopAppRoot)
 run('pnpm --filter marktextpro exec electron-vite build --config electron.vite.ohos.config.ts', desktopAppRoot)
 
