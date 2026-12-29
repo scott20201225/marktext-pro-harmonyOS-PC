@@ -80,10 +80,8 @@ const searchQuery = ref('')
 
 function syncWebglRenderer(): void {
   if (!term) return
-  const plat = String(window.electron?.process?.platform || '')
-  const isOhos = plat === 'ohos' || plat === 'openharmony'
   const frosted = preferencesStore.frostedGlass === true
-  if (isOhos || frosted) {
+  if (frosted) {
     if (webglAddon) {
       webglAddon.dispose()
       webglAddon = null
@@ -132,23 +130,15 @@ function buildXtermTheme(themeColors: ReturnType<typeof getAdaptiveTerminalTheme
   }
 }
 
-function resolveActiveTerminalTheme() {
-  const appTheme = preferencesStore.theme || 'light'
-  const customTheme =
-    terminalStore.selectedThemeName && terminalStore.selectedThemeName !== 'auto'
-      ? terminalStore.selectedThemeName
-      : undefined
-  return getAdaptiveTerminalTheme(appTheme, customTheme)
-}
-
 function applyTheme(): void {
+  const appTheme = preferencesStore.theme || 'light'
   const frosted = preferencesStore.frostedGlass === true
-  const themeColors = resolveActiveTerminalTheme()
+  const themeColors = getAdaptiveTerminalTheme(appTheme)
 
   syncWebglRenderer()
 
   if (containerRef.value) {
-    containerRef.value.style.backgroundColor = frosted ? 'transparent' : themeColors.background
+    containerRef.value.style.backgroundColor = 'transparent'
   }
 
   if (term) {
@@ -160,26 +150,21 @@ function applyTheme(): void {
   }
 }
 
-function ensureTerminalFontsLoaded(fontFamily: string, fontSize: number): Promise<void> {
-  if (typeof document === 'undefined' || !document.fonts?.load) {
-    return Promise.resolve()
-  }
-  const size = Math.max(10, Math.round(fontSize || 13))
-  const loadTasks: Promise<unknown>[] = [
-    document.fonts.load(`${size}px "DejaVu Sans Mono"`),
-    document.fonts.load(`bold ${size}px "DejaVu Sans Mono"`)
-  ]
-  if (fontFamily && !fontFamily.includes('DejaVu Sans Mono')) {
-    loadTasks.push(document.fonts.load(`${size}px ${fontFamily}`))
-  }
-  return Promise.race([
-    Promise.allSettled(loadTasks).then(() => undefined),
-    new Promise<void>((resolve) => setTimeout(resolve, 250))
-  ])
+function isContainerVisible(): boolean {
+  const el = containerRef.value
+  if (!el) return false
+  if (typeof document !== 'undefined' && document.hidden) return false
+  const style = window.getComputedStyle(el)
+  if (style.display === 'none' || style.visibility === 'hidden') return false
+  return el.offsetParent !== null && el.clientWidth > 0 && el.clientHeight > 0
 }
 
 function fitAndSyncSize(forceResize = false): void {
   if (!fitAddon || !term) return
+  // Hidden tabs (v-show=false / minimized window) have no real geometry.
+  // Running fit() there produces degenerate cols/rows and triggers repeated
+  // PTY setWindow -> SIGWINCH -> remote prompt redraw spam.
+  if (!isContainerVisible()) return
   try {
     const prevCols = term.cols
     const prevRows = term.rows
@@ -197,9 +182,9 @@ function initTerminal(): void {
   if (!xtermRef.value) return
 
   const initialFrosted = preferencesStore.frostedGlass === true
-  const initialTheme = resolveActiveTerminalTheme()
+  const initialTheme = getAdaptiveTerminalTheme(preferencesStore.theme || 'light')
   if (containerRef.value) {
-    containerRef.value.style.backgroundColor = initialFrosted ? 'transparent' : initialTheme.background
+    containerRef.value.style.backgroundColor = 'transparent'
   }
 
   term = new Terminal({
@@ -325,7 +310,7 @@ function initTerminal(): void {
 
   // Observe container size
   resizeObserver = new ResizeObserver(() => {
-    if (props.isActive && fitAddon && term) {
+    if (props.isActive && fitAddon && term && isContainerVisible()) {
       fitAndSyncSize()
     }
   })
@@ -434,9 +419,9 @@ watch(
   }
 )
 
-// Watch app theme, Tabby scheme, and frosted glass changes
+// Watch app theme and frosted glass changes
 watch(
-  () => [preferencesStore.theme, preferencesStore.frostedGlass, terminalStore.selectedThemeName],
+  () => [preferencesStore.theme, preferencesStore.frostedGlass],
   () => {
     applyTheme()
   }
@@ -445,22 +430,17 @@ watch(
 // Watch font & preferences changes
 watch(
   () => [terminalStore.fontFamily, terminalStore.fontSize, terminalStore.cursorBlink, terminalStore.scrollback],
-  async () => {
-    if (!term) return
-    await ensureTerminalFontsLoaded(terminalStore.fontFamily, terminalStore.fontSize)
+  () => {
     if (!term) return
     term.options.fontFamily = terminalStore.fontFamily
     term.options.fontSize = terminalStore.fontSize
     term.options.cursorBlink = terminalStore.cursorBlink
     term.options.scrollback = terminalStore.scrollback
-    fitAndSyncSize(true)
-    term.refresh(0, Math.max(0, term.rows - 1))
+    fitAndSyncSize()
   }
 )
 
 let themeObserver: MutationObserver | null = null
-let fontLoadingDoneHandler: (() => void) | null = null
-let isDisposed = false
 let suppressNativePaste = false
 let suppressNativePasteTimer: number | null = null
 
@@ -487,22 +467,8 @@ const onNativePaste = (event: ClipboardEvent): void => {
   event.stopPropagation()
 }
 
-onMounted(async () => {
-  await ensureTerminalFontsLoaded(terminalStore.fontFamily, terminalStore.fontSize)
-  if (isDisposed) return
+onMounted(() => {
   initTerminal()
-
-  if (document.fonts?.addEventListener) {
-    fontLoadingDoneHandler = () => {
-      if (!term || isDisposed) return
-      const prevSize = term.options.fontSize || terminalStore.fontSize
-      term.options.fontSize = prevSize === 13 ? 13.01 : 13
-      term.options.fontSize = prevSize
-      fitAndSyncSize(true)
-      term.refresh(0, Math.max(0, term.rows - 1))
-    }
-    document.fonts.addEventListener('loadingdone', fontLoadingDoneHandler)
-  }
 
   const container = containerRef.value
   if (container) {
@@ -522,11 +488,6 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  isDisposed = true
-  if (fontLoadingDoneHandler && document.fonts?.removeEventListener) {
-    document.fonts.removeEventListener('loadingdone', fontLoadingDoneHandler)
-    fontLoadingDoneHandler = null
-  }
   if (suppressNativePasteTimer !== null) {
     window.clearTimeout(suppressNativePasteTimer)
     suppressNativePasteTimer = null
@@ -596,12 +557,7 @@ defineExpose({
 .terminal-xterm-host :deep(.xterm),
 .terminal-xterm-host :deep(.xterm-viewport),
 .terminal-xterm-host :deep(.xterm-screen) {
-  background-color: transparent;
-}
-
-.terminal-xterm-host :deep(.xterm-rows) {
-  font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "calt" 0;
+  background-color: transparent !important;
 }
 
 .terminal-search-bar {
@@ -664,6 +620,15 @@ defineExpose({
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+</style>
+
+<style>
+body.frosted-opaque .terminal-search-bar,
+body.frosted-opaque .disconnected-card {
+  background: var(--floatBgColor, #2d3139);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 </style>
 
