@@ -64,6 +64,14 @@ jobs:
         working-directory: desktop-app
         run: pnpm install --ignore-scripts --frozen-lockfile
 
+      - name: Apply desktop-app dependency patches
+        working-directory: desktop-app/packages/desktop
+        run: pnpm exec patch-package
+
+      - name: Verify ssh2 chacha20 patch
+        working-directory: desktop-app
+        run: test -f packages/desktop/node_modules/ssh2/lib/protocol/chacha20.js
+
       - name: Build HarmonyOS Electron & WebApp bundle
         env:
           DESKTOP_OAUTH_CLIENT_ID: ${{ secrets.DESKTOP_OAUTH_CLIENT_ID }}
