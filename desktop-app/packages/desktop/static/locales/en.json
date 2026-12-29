@@ -1831,7 +1831,23 @@
       "saveSuccess": "Connection config saved",
       "isBastion": "Bastion host (monitor via current terminal)"
     },
-    "jumpForwardDisabled": "The jump host has port forwarding disabled (ProxyJump is unavailable). Switch to \"This host is a jump/bastion host\" mode instead."
+    "jumpForwardDisabled": "The jump host has port forwarding disabled (ProxyJump is unavailable). Switch to \"This host is a jump/bastion host\" mode instead.",
+    "hostKey": {
+      "unknownTitle": "Unknown SSH Host Key",
+      "mismatchTitle": "Warning: SSH Host Key Changed",
+      "unknownNotice": "This is the first time connecting to this host. Please verify its fingerprint before trusting it.",
+      "mismatchWarning": "The host key fingerprint has changed since your last connection! This could indicate a man-in-the-middle attack or a server reinstall.",
+      "host": "Host",
+      "jumpHost": "Jump Host",
+      "keyType": "Key Type",
+      "fingerprint": "SHA256 Fingerprint",
+      "oldFingerprint": "Stored Fingerprint",
+      "newFingerprint": "Received Fingerprint",
+      "trustAndSave": "Trust & Save",
+      "allowOnce": "Allow Once",
+      "updateTrust": "Update Trust & Continue",
+      "reject": "Reject"
+    }
   },
   "pdf": {
     "document": "PDF Document",
