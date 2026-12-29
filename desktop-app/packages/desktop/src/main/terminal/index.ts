@@ -370,7 +370,7 @@ export class TerminalManager {
 
     ipcMain.handle('mt::terminal:sftp-transfer-options', async (_event, sessionId: string) => {
       const s = this.getSshSessionOrThrow(sessionId)
-      return { isNestedBastionShell: s.isNestedBastionShellActive() }
+      return { isNestedBastionShell: await s.resolveNestedBastionShellActive() }
     })
 
     ipcMain.handle(
@@ -385,7 +385,7 @@ export class TerminalManager {
         const s = this.getSshSessionOrThrow(sessionId)
         if (options?.mode === 'zmodem') {
           const targetDir = options.remoteDir || path.posix.dirname(remotePath || '.')
-          s.triggerZmodemUpload(targetDir, options.localPaths)
+          await s.triggerZmodemUpload(targetDir, options.localPaths)
           return { mode: 'zmodem' }
         }
         const sftp = await s.getSftpClient()
@@ -409,7 +409,7 @@ export class TerminalManager {
       const s = this.getSshSessionOrThrow(sessionId)
 
       if (mode === 'zmodem') {
-        s.triggerZmodemDownload(remotePath)
+        await s.triggerZmodemDownload(remotePath)
         return { canceled: false, mode: 'zmodem' }
       }
 
