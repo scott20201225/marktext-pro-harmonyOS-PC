@@ -663,6 +663,7 @@ export interface IpcSendChannels {
       y?: number
       isDark?: boolean
       frostedOpaque?: boolean
+      duration?: number
     }
   ]
   'mt::mark-share:sync-hud-meta': [
