@@ -101,6 +101,7 @@ class Preference extends TypedEmitter<PreferenceEvents> {
 
     // I don't know why `this.store.size` is 3 when first load, so I just check file existed.
     defaultSettings.frostedGlass = false
+    defaultSettings.gitPanelMode = 'drawer'
 
     if (!this.hasPreferencesFile) {
       this.store.set(defaultSettings)
@@ -139,6 +140,11 @@ class Preference extends TypedEmitter<PreferenceEvents> {
       }
       if (userSetting.frostedGlass !== false) {
         userSetting.frostedGlass = false
+        normalizedExistingValues = true
+      }
+      const normalizedGitPanelMode = userSetting.gitPanelMode === 'fullscreen' ? 'fullscreen' : 'drawer'
+      if (userSetting.gitPanelMode !== normalizedGitPanelMode) {
+        userSetting.gitPanelMode = normalizedGitPanelMode
         normalizedExistingValues = true
       }
 

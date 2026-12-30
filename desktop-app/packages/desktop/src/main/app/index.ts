@@ -19,6 +19,7 @@ import { normalizeIpcPath } from '../ipc/fs'
 import { normalizeMarkdownPath } from '../filesystem/markdown'
 import { registerKeyboardListeners } from '../keyboard'
 import { registerGlobalShortcuts } from '../keyboard/globalShortcuts'
+import { isTopOverlayWindow } from '../windows/topNoticeOverlay'
 import { selectTheme } from '../menu/actions/theme'
 import { dockMenu } from '../menu/templates'
 import registerSpellcheckerListeners from '../spellchecker'
@@ -168,6 +169,18 @@ class App {
     app.on('ready', this.ready)
 
     app.on('window-all-closed', () => {
+      if (this._windowManager.windowCount > 0) {
+        return
+      }
+      try {
+        const liveWins = BrowserWindow.getAllWindows().filter(
+          (w) => !w.isDestroyed() && !isTopOverlayWindow(w)
+        )
+        if (liveWins.length > 0) {
+          return
+        }
+      } catch {}
+
       // Close all the image path watcher
       for (const watcher of watchers.values()) {
         watcher.close()
