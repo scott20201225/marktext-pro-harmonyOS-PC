@@ -4,7 +4,7 @@
     :class="{
       'is-osx': isOsx,
       'is-ohos': isOhos,
-      'editor-opaque': !frostedGlass,
+      'editor-opaque': true,
       'is-embedded-drawer': embeddedDrawer
     }"
   >
@@ -87,7 +87,7 @@ const preferencesStore = usePreferencesStore()
 const projectStore = useProjectStore()
 const layoutStore = useLayoutStore()
 const hostOverlayStore = useHostOverlayStore()
-const { language, theme, zoom, frostedGlass } = storeToRefs(preferencesStore)
+const { language, theme, zoom } = storeToRefs(preferencesStore)
 let boundsSyncAnimationFrame = 0
 let surfaceResizeObserver: ResizeObserver | null = null
 let isUnmounted = false
@@ -172,7 +172,7 @@ const showGitHubDesktop = async(
 const readGitHubDesktopThemePayload = (): GitHubDesktopThemePayload =>
   buildGitHubDesktopThemePayload({
     theme: theme.value,
-    frostedGlass: frostedGlass.value === true,
+    frostedGlass: false,
     embeddedDrawer: props.embeddedDrawer
   })
 
@@ -350,7 +350,7 @@ watch(() => projectStore.projectTree?.pathname, () => {
   syncWorkspaceRepoIfAvailable()
 })
 
-watch([theme, frostedGlass], () => {
+watch([theme], () => {
   syncGitHubDesktopTheme()
 })
 

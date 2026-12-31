@@ -10,7 +10,7 @@
       'terminal-open': currentFile?.isTerminal === true,
       'code-file-open': currentFile?.isCodeFile === true,
       'pdf-open': currentFile?.isPdf === true,
-      'editor-opaque': !frostedGlass
+      'editor-opaque': true
     }"
   >
     <title-bar
@@ -251,7 +251,7 @@ const closeOhosPin = (pinId?: string): void => {
 }
 
 const { windowActive, platform, init } = storeToRefs(mainStore)
-const { sourceCode, theme, customCss, textDirection, language, frostedGlass } = storeToRefs(preferencesStore)
+const { sourceCode, theme, customCss, textDirection, language } = storeToRefs(preferencesStore)
 const { projectTree } = storeToRefs(projectStore)
 const { currentFile } = storeToRefs(editorStore)
 const { hasOverlay } = storeToRefs(hostOverlayStore)
@@ -448,8 +448,8 @@ watch(customCss, (value, oldValue) => {
 })
 
 watch(
-  [language, theme, frostedGlass, () => preferencesStore.preferenceLoaded],
-  ([value, _theme, _frosted, preferenceLoaded]) => {
+  [language, theme, () => preferencesStore.preferenceLoaded],
+  ([value, _theme, preferenceLoaded]) => {
     if (!preferenceLoaded || !value) return
     nextTick(() => {
       void window.electron.ipcRenderer.invoke('mt::drawio::configure', getDrawioConfiguration())

@@ -6,7 +6,7 @@
     ]"
     @click.self="embedded && closeModal()"
   >
-  <div :class="['clipboard-modal-container', isDarkTheme ? 'theme-dark' : 'theme-light', { 'is-opaque': !isFrosted, 'is-embedded': embedded }]">
+  <div :class="['clipboard-modal-container', isDarkTheme ? 'theme-dark' : 'theme-light', { 'is-opaque': true, 'is-embedded': embedded }]">
     <!-- Top Window Drag Bar (standalone floating window) -->
     <div v-if="!embedded" class="window-drag-bar" @mousedown="onHeaderMouseDown">
       <span class="drag-grip-pill"></span>
@@ -722,7 +722,6 @@ const detectLanguage = (): void => {
 // Theme Support (Light / Dark)
 // =============================================================
 const isDarkTheme = ref(false)
-const isFrosted = ref(false)
 
 const detectTheme = (): void => {
   const urlTheme = new URLSearchParams(window.location.search).get('theme')
@@ -1066,7 +1065,6 @@ const applyShowPayload = (payload: any): void => {
     if (payload.lang) {
       currentLang.value = payload.lang
     }
-    isFrosted.value = false
   }
   showRiskConfirm.value = false
   searchQuery.value = ''
@@ -1201,7 +1199,6 @@ onMounted(() => {
       if (prefs.language) {
         currentLang.value = prefs.language
       }
-      isFrosted.value = false
     }
   })
 

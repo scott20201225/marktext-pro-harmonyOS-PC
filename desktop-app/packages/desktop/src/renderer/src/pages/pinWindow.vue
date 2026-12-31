@@ -5,7 +5,7 @@
       'pin-window-container',
       isDarkTheme ? 'theme-dark' : 'theme-light',
       isOsx ? 'platform-mac' : 'platform-other',
-      { 'is-opaque': !isFrosted, 'is-embedded': embedded, 'is-hovered': isHovered }
+      { 'is-opaque': true, 'is-embedded': embedded, 'is-hovered': isHovered }
     ]"
     :style="containerStyle"
     @mousedown="onMouseDown"
@@ -224,7 +224,6 @@ const emit = defineEmits<{
 }>()
 
 const isDarkTheme = ref(false)
-const isFrosted = ref(false)
 const currentLang = ref('zh-CN')
 const pinModZ = isMacPlatform ? '⌘Z' : 'Ctrl+Z'
 const pinModS = isMacPlatform ? '⌘S' : 'Ctrl+S'
@@ -2497,11 +2496,6 @@ onMounted(async () => {
         }
         if (prefs.language) {
           currentLang.value = prefs.language
-        }
-        if (typeof prefs.frostedGlass === 'boolean') {
-          isFrosted.value = isOsx && prefs.frostedGlass
-        } else if (typeof prefs.editorFrostedGlass === 'boolean') {
-          isFrosted.value = isOsx && prefs.editorFrostedGlass
         }
       }
     })
